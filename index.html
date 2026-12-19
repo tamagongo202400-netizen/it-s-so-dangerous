@@ -1,0 +1,1117 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>StudyFlow - 勉強管理アプリ</title>
+  <meta name="theme-color" content="#0f172a" />
+  <meta name="description" content="集中タイマー・環境音・タスク管理・学習記録・AI質問をひとつにまとめた勉強管理アプリ" />
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'Hiragino Kaku Gothic ProN', 'Yu Gothic', 'sans-serif'],
+          }
+        }
+      }
+    }
+  </script>
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    body { font-family: 'Inter', 'Hiragino Kaku Gothic ProN', 'Yu Gothic', sans-serif; }
+    /* カスタムスクロールバー */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.4); border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: rgba(148, 163, 184, 0.7); }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 min-h-screen transition-colors duration-200">
+  <!-- ヘッダー -->
+  <header class="sticky top-0 z-30 bg-white/80 dark:bg-slate-900/80 backdrop-blur-md border-b border-slate-200 dark:border-slate-800">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5">
+        <div class="w-9 h-9 rounded-xl bg-indigo-600 text-white flex items-center justify-center shadow-sm">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-lg font-bold tracking-tight leading-none">StudyFlow</h1>
+          <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 hidden sm:block">集中・記録・振り返りの学習ワークスペース</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-1.5 sm:gap-2">
+        <button onclick="openAiModal()" class="px-3 py-2 rounded-xl text-xs sm:text-sm font-medium bg-indigo-50 text-indigo-700 hover:bg-indigo-100 dark:bg-indigo-500/15 dark:text-indigo-300 dark:hover:bg-indigo-500/25 transition flex items-center gap-1.5">
+          <span>AIに質問</span>
+        </button>
+        <button onclick="openPwaModal()" class="hidden md:flex px-3 py-2 rounded-xl text-xs sm:text-sm font-medium bg-slate-100 text-slate-700 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700 transition items-center gap-1.5">
+          <span>PCアプリ化</span>
+        </button>
+        <button onclick="openLogModal()" class="px-3 sm:px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-indigo-600 text-white hover:bg-indigo-700 shadow-sm transition">
+          + 学習を記録
+        </button>
+        <button onclick="toggleDarkMode()" aria-label="テーマ切替" class="p-2 rounded-xl bg-slate-100 text-slate-700 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700 transition">
+          <svg id="themeIcon" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" />
+          </svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- メインコンテンツ -->
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 grid grid-cols-1 lg:grid-cols-12 gap-6">
+    <!-- 左カラム（タイマー・環境音・グラフ） -->
+    <div class="lg:col-span-7 flex flex-col gap-6">
+      <!-- 集中タイマー + 環境音カード（日替わり自然背景） -->
+      <section id="timerCard" class="relative overflow-hidden rounded-3xl shadow-lg border border-slate-200/70 dark:border-slate-800 text-white bg-slate-900 min-h-[430px] flex flex-col justify-between">
+        <!-- 背景画像 -->
+        <div id="timerBgImage" class="absolute inset-0 bg-cover bg-center transition-all duration-700 scale-105"></div>
+        <!-- 暗いグラデーションオーバーレイ -->
+        <div class="absolute inset-0 bg-gradient-to-b from-slate-950/65 via-slate-950/55 to-slate-950/85"></div>
+
+        <!-- カード中身 -->
+        <div class="relative z-10 p-5 sm:p-7 flex flex-col gap-6">
+          <!-- 上段：モード切替 & 設定 -->
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div class="inline-flex bg-white/15 backdrop-blur-md p-1 rounded-2xl border border-white/15">
+              <button id="modeFocusBtn" onclick="setTimerMode('focus')" class="px-4 py-1.5 rounded-xl text-sm font-semibold bg-white text-slate-900 shadow-sm transition">
+                集中 (<span id="focusLabelMin">25</span>分)
+              </button>
+              <button id="modeBreakBtn" onclick="setTimerMode('break')" class="px-4 py-1.5 rounded-xl text-sm font-medium text-white/90 hover:text-white transition">
+                休憩 (<span id="breakLabelMin">5</span>分)
+              </button>
+            </div>
+            <div class="flex items-center gap-2">
+              <select id="timerSubject" class="bg-white/15 backdrop-blur-md border border-white/20 text-white text-sm rounded-xl px-3 py-1.5 focus:outline-none focus:ring-2 focus:ring-indigo-400">
+                <option class="text-slate-900" value="数学">数学</option>
+                <option class="text-slate-900" value="英語">英語</option>
+                <option class="text-slate-900" value="国語">国語</option>
+                <option class="text-slate-900" value="理科">理科</option>
+                <option class="text-slate-900" value="社会">社会</option>
+                <option class="text-slate-900" value="プログラミング">プログラミング</option>
+                <option class="text-slate-900" value="資格勉強">資格勉強</option>
+                <option class="text-slate-900" value="その他">その他</option>
+              </select>
+              <button onclick="toggleTimerSettings()" title="タイマー時間設定" class="p-2 rounded-xl bg-white/15 hover:bg-white/25 backdrop-blur-md border border-white/15 transition">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                </svg>
+              </button>
+            </div>
+          </div>
+
+          <!-- 時間設定パネル（折りたたみ） -->
+          <div id="timerSettingsPanel" class="hidden bg-slate-900/75 backdrop-blur-md border border-white/15 rounded-2xl p-4 flex flex-wrap items-end gap-3">
+            <div>
+              <label class="block text-xs text-slate-300 mb-1">集中時間 (分)</label>
+              <input id="inputFocusMin" type="number" min="1" max="180" value="25" class="w-24 px-3 py-1.5 rounded-xl bg-white/10 border border-white/20 text-white text-sm focus:outline-none focus:ring-2 focus:ring-indigo-400" />
+            </div>
+            <div>
+              <label class="block text-xs text-slate-300 mb-1">休憩時間 (分)</label>
+              <input id="inputBreakMin" type="number" min="1" max="60" value="5" class="w-24 px-3 py-1.5 rounded-xl bg-white/10 border border-white/20 text-white text-sm focus:outline-none focus:ring-2 focus:ring-indigo-400" />
+            </div>
+            <button onclick="applyTimerSettings()" class="px-4 py-1.5 rounded-xl bg-indigo-500 hover:bg-indigo-600 text-white text-sm font-semibold transition">
+              適用
+            </button>
+          </div>
+
+          <!-- タイマー本体 -->
+          <div class="text-center py-2">
+            <div id="timerDisplay" class="text-6xl sm:text-7xl font-bold tracking-tight tabular-nums drop-shadow-md">25:00</div>
+            <div class="mt-5 flex flex-wrap items-center justify-center gap-3">
+              <button id="timerStartBtn" onclick="toggleTimer()" class="px-7 py-2.5 rounded-2xl bg-indigo-500 hover:bg-indigo-600 text-white font-semibold shadow-md transition active:scale-95">
+                スタート
+              </button>
+              <button onclick="resetTimer()" class="px-5 py-2.5 rounded-2xl bg-white/15 hover:bg-white/25 backdrop-blur-md border border-white/15 font-medium transition">
+                リセット
+              </button>
+              <button onclick="saveCurrentTimerSession()" class="px-5 py-2.5 rounded-2xl bg-emerald-500/85 hover:bg-emerald-500 text-white font-medium transition">
+                記録する
+              </button>
+            </div>
+          </div>
+
+          <!-- YouTube プレーヤー -->
+          <div class="bg-slate-950/55 backdrop-blur-md border border-white/15 rounded-2xl p-4">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+              <div class="flex items-center gap-2">
+                <span class="text-xs font-semibold uppercase tracking-wider text-rose-300">YouTube プレーヤー</span>
+                <span id="ytStatus" class="text-[11px] text-slate-300">停止中</span>
+              </div>
+              <div class="flex items-center gap-1.5">
+                <button onclick="loadPresetYoutube('dRHtvFJnyO4', '窓際の優しい雨の音')" class="px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/20 border border-white/10 text-[11px] font-medium transition">
+                  🌧️ 窓際の雨
+                </button>
+                <a id="ytExternalLink" href="https://www.youtube.com/watch?v=dRHtvFJnyO4" target="_blank" rel="noopener noreferrer" class="hidden px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/20 border border-white/10 text-[11px] font-medium transition">
+                  YouTubeで開く ↗
+                </a>
+                <button onclick="stopYoutube()" class="px-2.5 py-1 rounded-lg bg-white/10 hover:bg-rose-500/40 border border-white/10 text-[11px] font-medium transition">
+                  停止
+                </button>
+              </div>
+            </div>
+
+            <form onsubmit="handleYoutubeUrlSubmit(event)" class="flex gap-2 mb-3">
+              <input id="ytUrlInput" type="text" placeholder="YouTubeのURLまたは動画IDを貼り付け..." class="flex-1 min-w-0 px-3 py-1.5 rounded-xl bg-white/10 border border-white/20 text-white placeholder-slate-400 text-xs focus:outline-none focus:ring-2 focus:ring-rose-400" />
+              <button type="submit" class="px-3.5 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-semibold transition flex-shrink-0">
+                再生
+              </button>
+            </form>
+
+            <div id="ytPlayerWrapper" class="hidden rounded-xl overflow-hidden border border-white/15 bg-black/60 aspect-video max-h-56 mx-auto">
+              <iframe
+                id="ytPlayerFrame"
+                class="w-full h-full"
+                src=""
+                title="YouTubeプレーヤー"
+                frameborder="0"
+                referrerpolicy="strict-origin-when-cross-origin"
+                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                allowfullscreen></iframe>
+            </div>
+            <p class="mt-2 text-[11px] text-slate-400 text-center">
+              ※「エラー 153」が表示される場合は、プレビュー／ローカル環境の制限のため右上の「YouTubeで開く ↗」をご利用ください。
+            </p>
+
+            <!-- お気に入り & 再生履歴 -->
+            <div class="mt-3 pt-3 border-t border-white/10 space-y-3">
+              <div>
+                <div class="flex items-center justify-between mb-1.5">
+                  <span class="text-[11px] font-semibold text-amber-300">★ お気に入り</span>
+                  <span id="ytFavCount" class="text-[10px] text-slate-400">0件</span>
+                </div>
+                <div id="ytFavoritesList" class="flex flex-wrap gap-1.5"></div>
+              </div>
+
+              <div>
+                <div class="flex items-center justify-between mb-1.5">
+                  <span class="text-[11px] font-semibold text-slate-300">🕒 再生履歴</span>
+                  <button type="button" onclick="clearYoutubeHistory()" class="text-[10px] text-slate-400 hover:text-rose-300 transition">
+                    履歴を消去
+                  </button>
+                </div>
+                <ul id="ytHistoryList" class="space-y-1.5 max-h-36 overflow-y-auto pr-1"></ul>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 右下：撮影スポット名 & 写真切替 -->
+        <div class="relative z-10 px-5 sm:px-7 pb-4 flex items-center justify-between gap-2 text-xs text-white/85">
+          <button onclick="openLocationModal()" class="hover:text-white underline decoration-white/40 underline-offset-4 transition flex items-center gap-1">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
+              <path stroke-linecap="round" stroke-linejoin="round" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
+            </svg>
+            <span id="locationCaption">Yosemite Valley, USA</span>
+          </button>
+          <button onclick="nextTimerBackground()" class="px-2.5 py-1 rounded-lg bg-white/15 hover:bg-white/25 backdrop-blur-md transition">
+            写真を変更
+          </button>
+        </div>
+      </section>
+
+      <!-- グラフセクション -->
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <!-- 直近7日間の学習時間 -->
+        <section class="bg-white dark:bg-slate-900 rounded-3xl p-5 border border-slate-200 dark:border-slate-800 shadow-sm">
+          <div class="flex items-center justify-between mb-4">
+            <h2 class="text-sm font-bold text-slate-800 dark:text-slate-100">直近7日間の学習時間</h2>
+            <span id="weeklyTotalBadge" class="text-xs font-semibold text-indigo-600 dark:text-indigo-400">合計 0分</span>
+          </div>
+          <div id="weeklyBarChart" class="h-44 flex items-end justify-between gap-2 pt-4"></div>
+        </section>
+
+        <!-- 教科別の学習割合 -->
+        <section class="bg-white dark:bg-slate-900 rounded-3xl p-5 border border-slate-200 dark:border-slate-800 shadow-sm">
+          <h2 class="text-sm font-bold text-slate-800 dark:text-slate-100 mb-4">教科別の学習割合</h2>
+          <div class="flex items-center gap-4">
+            <div id="subjectDonutChart" class="w-28 h-28 rounded-full flex-shrink-0 relative flex items-center justify-center bg-slate-100 dark:bg-slate-800">
+              <div class="w-16 h-16 rounded-full bg-white dark:bg-slate-900 flex flex-col items-center justify-center">
+                <span id="totalStudyHours" class="text-xs font-bold">0h</span>
+                <span class="text-[10px] text-slate-500">合計</span>
+              </div>
+            </div>
+            <ul id="subjectLegend" class="flex-1 space-y-1.5 text-xs max-h-36 overflow-y-auto pr-1"></ul>
+          </div>
+        </section>
+      </div>
+    </div>
+
+    <!-- 右カラム（学習タスク & 最近の学習ログ） -->
+    <div class="lg:col-span-5 flex flex-col gap-6">
+      <!-- 学習タスク -->
+      <section class="bg-white dark:bg-slate-900 rounded-3xl p-5 border border-slate-200 dark:border-slate-800 shadow-sm">
+        <h2 class="text-base font-bold mb-3">学習タスク</h2>
+        <form id="taskForm" class="flex gap-2 mb-4">
+          <input id="taskInput" type="text" placeholder="今日のタスクを追加..." class="flex-1 px-3.5 py-2 rounded-xl text-sm bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          <button type="submit" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold transition">
+            追加
+          </button>
+        </form>
+        <ul id="taskList" class="space-y-2 max-h-60 overflow-y-auto pr-1"></ul>
+      </section>
+
+      <!-- 最近の学習ログ -->
+      <section class="bg-white dark:bg-slate-900 rounded-3xl p-5 border border-slate-200 dark:border-slate-800 shadow-sm flex-1">
+        <div class="flex items-center justify-between mb-3">
+          <h2 class="text-base font-bold">最近の学習ログ</h2>
+          <span id="logCountBadge" class="text-xs text-slate-500 dark:text-slate-400">0件</span>
+        </div>
+        <ul id="logList" class="space-y-2.5 max-h-[380px] overflow-y-auto pr-1"></ul>
+      </section>
+    </div>
+  </main>
+
+  <!-- トースト通知 -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 hidden px-4 py-2.5 rounded-xl bg-slate-900 text-white dark:bg-white dark:text-slate-900 text-sm font-medium shadow-lg"></div>
+
+  <!-- 学習記録モーダル -->
+  <div id="logModal" class="fixed inset-0 z-50 hidden bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4" onclick="if(event.target===this) closeLogModal()">
+    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl w-full max-w-md p-6 shadow-xl">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="text-lg font-bold">学習を記録</h3>
+        <button onclick="closeLogModal()" class="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800">✕</button>
+      </div>
+      <form id="logForm" class="space-y-4">
+        <div>
+          <label class="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">教科</label>
+          <select id="logSubject" class="w-full px-3 py-2 rounded-xl text-sm bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
+            <option value="数学">数学</option>
+            <option value="英語">英語</option>
+            <option value="国語">国語</option>
+            <option value="理科">理科</option>
+            <option value="社会">社会</option>
+            <option value="プログラミング">プログラミング</option>
+            <option value="資格勉強">資格勉強</option>
+            <option value="その他">その他</option>
+          </select>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">学習時間 (分)</label>
+            <input id="logMinutes" type="number" min="1" max="1440" value="30" required class="w-full px-3 py-2 rounded-xl text-sm bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">日付</label>
+            <input id="logDate" type="date" required class="w-full px-3 py-2 rounded-xl text-sm bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700" />
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">メモ</label>
+          <textarea id="logMemo" rows="2" placeholder="学習内容や振り返り..." class="w-full px-3 py-2 rounded-xl text-sm bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700"></textarea>
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" onclick="closeLogModal()" class="px-4 py-2 rounded-xl text-sm bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700">キャンセル</button>
+          <button type="submit" class="px-5 py-2 rounded-xl text-sm font-semibold bg-indigo-600 hover:bg-indigo-700 text-white">保存</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 撮影スポット詳細モーダル -->
+  <div id="locationModal" class="fixed inset-0 z-50 hidden bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4" onclick="if(event.target===this) closeLocationModal()">
+    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl w-full max-w-md p-6 shadow-xl">
+      <div class="flex items-center justify-between mb-3">
+        <h3 id="locModalTitle" class="text-lg font-bold">スポット名</h3>
+        <button onclick="closeLocationModal()" class="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800">✕</button>
+      </div>
+      <p id="locModalCountry" class="text-xs font-semibold text-indigo-600 dark:text-indigo-400 mb-3"></p>
+      <p id="locModalDesc" class="text-sm text-slate-600 dark:text-slate-300 leading-relaxed mb-5"></p>
+      <div class="flex justify-end gap-2">
+        <a id="locModalMapLink" href="#" target="_blank" rel="noopener noreferrer" class="px-4 py-2 rounded-xl text-sm font-semibold bg-indigo-600 hover:bg-indigo-700 text-white">
+          Googleマップで開く
+        </a>
+        <button onclick="closeLocationModal()" class="px-4 py-2 rounded-xl text-sm bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700">閉じる</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- PCアプリ化ガイドモーダル -->
+  <div id="pwaModal" class="fixed inset-0 z-50 hidden bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4" onclick="if(event.target===this) closePwaModal()">
+    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl w-full max-w-md p-6 shadow-xl">
+      <div class="flex items-center justify-between mb-3">
+        <h3 class="text-lg font-bold">PCアプリとして使う方法</h3>
+        <button onclick="closePwaModal()" class="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800">✕</button>
+      </div>
+      <ol class="text-sm text-slate-600 dark:text-slate-300 space-y-2.5 list-decimal list-inside mb-5">
+        <li>Chrome または Edge でこのファイルを開きます。</li>
+        <li>アドレスバー右端の「インストール」アイコン、またはメニュー「アプリとしてインストール」を選択します。</li>
+        <li>デスクトップやタスクバーから独立ウィンドウで起動できます。</li>
+      </ol>
+      <div class="flex justify-end">
+        <button onclick="closePwaModal()" class="px-4 py-2 rounded-xl text-sm bg-indigo-600 text-white font-semibold">閉じる</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- AI勉強アシスタントモーダル -->
+  <div id="aiModal" class="fixed inset-0 z-50 hidden bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4" onclick="if(event.target===this) closeAiModal()">
+    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl w-full max-w-lg h-[520px] flex flex-col shadow-xl overflow-hidden">
+      <div class="px-5 py-3.5 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
+        <h3 class="text-base font-bold">AI勉強アシスタント</h3>
+        <div class="flex items-center gap-2">
+          <button onclick="clearAiChat()" class="text-xs px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700">履歴クリア</button>
+          <button onclick="closeAiModal()" class="p-1 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800">✕</button>
+        </div>
+      </div>
+      <div id="aiChatMessages" class="flex-1 p-4 overflow-y-auto space-y-3 text-sm">
+        <div class="bg-slate-100 dark:bg-slate-800 rounded-2xl p-3 max-w-[85%]">
+          こんにちは！勉強でわからない問題や学習計画の相談があれば、お気軽にどうぞ。
+        </div>
+      </div>
+      <div class="p-3 border-t border-slate-200 dark:border-slate-800 flex gap-2">
+        <textarea id="aiInput" rows="1" placeholder="質問を入力 (Enterで送信)..." class="flex-1 px-3 py-2 rounded-xl text-sm bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 resize-none focus:outline-none focus:ring-2 focus:ring-indigo-500"></textarea>
+        <button onclick="sendAiMessage()" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold">送信</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================
+    // 定数・データ
+    // =========================================================
+    const SUBJECT_COLORS = {
+      '数学': '#3b82f6',
+      '英語': '#ef4444',
+      '国語': '#f97316',
+      '理科': '#10b981',
+      '社会': '#8b5cf6',
+      'プログラミング': '#06b6d4',
+      '資格勉強': '#ec4899',
+      'その他': '#64748b'
+    };
+
+    const NATURE_BACKGROUNDS = [
+      {
+        name: 'Yosemite Valley',
+        country: 'アメリカ・カリフォルニア州',
+        url: 'https://images.unsplash.com/photo-1426604966848-d7adac402bff?auto=format&fit=crop&w=1400&q=80',
+        desc: '花崗岩の絶壁と深い森が広がるヨセミテ渓谷。朝の静かな空気と雄大な景色が集中力を引き出してくれます。'
+      },
+      {
+        name: 'Dolomites',
+        country: 'イタリア北部',
+        url: 'https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?auto=format&fit=crop&w=1400&q=80',
+        desc: '切り立った山容が特徴の世界自然遺産ドロミーティ。澄んだ高山の大気を感じながら学習できます。'
+      },
+      {
+        name: 'Emerald Forest',
+        country: 'カナダ・ブリティッシュコロンビア州',
+        url: 'https://images.unsplash.com/photo-1441974231531-c6227db76b6e?auto=format&fit=crop&w=1400&q=80',
+        desc: '木漏れ日が差し込む静かなカナダの森林。雨音や焚き火の環境音と相性抜群です。'
+      },
+      {
+        name: 'Skógafoss Waterfall',
+        country: 'アイスランド南部',
+        url: 'https://images.unsplash.com/photo-1470071459604-3b5ec3a7fe05?auto=format&fit=crop&w=1400&q=80',
+        desc: '霧と緑に包まれたアイスランドの絶景。落ち着いた自然の色彩が目の疲れを和らげます。'
+      },
+      {
+        name: 'Banff National Park',
+        country: 'カナダ・アルバータ州',
+        url: 'https://images.unsplash.com/photo-1501785888041-af3ef285b470?auto=format&fit=crop&w=1400&q=80',
+        desc: 'エメラルド色の湖とロッキー山脈が織りなす静謐な風景。長時間の勉強に最適です。'
+      }
+    ];
+
+    // 状態変数
+    let tasks = JSON.parse(localStorage.getItem('studyflow_tasks') || '[]');
+    let logs = JSON.parse(localStorage.getItem('studyflow_logs') || '[]');
+    let timerConfig = JSON.parse(localStorage.getItem('studyflow_timer_config') || '{"focus":25,"break":5}');
+    let timerMode = 'focus';
+    let remainingSeconds = timerConfig.focus * 60;
+    let timerEndTimestamp = null;
+    let timerInterval = null;
+    let isTimerRunning = false;
+    let currentBgIndex = 0;
+    let ytHistory = JSON.parse(localStorage.getItem('studyflow_yt_history') || '[]');
+    let ytFavorites = JSON.parse(localStorage.getItem('studyflow_yt_favorites') || '[]');
+    let currentYoutubeItem = null;
+    const TIMER_STATE_KEY = 'studyflow_timer_state';
+
+    // 初期化
+    // =========================================================
+    document.addEventListener('DOMContentLoaded', () => {
+      // ダークモード復元
+      if (localStorage.getItem('studyflow_dark') === '1') {
+        document.documentElement.classList.add('dark');
+      }
+
+      // 日付デフォルト
+      document.getElementById('logDate').value = new Date().toISOString().split('T')[0];
+
+      // タイマー設定反映
+      document.getElementById('focusLabelMin').textContent = timerConfig.focus;
+      document.getElementById('breakLabelMin').textContent = timerConfig.break;
+      document.getElementById('inputFocusMin').value = timerConfig.focus;
+      document.getElementById('inputBreakMin').value = timerConfig.break;
+      restoreTimerState();
+      updateTimerDisplay();
+
+      // 日替わり背景初期化
+      initDailyBackground();
+
+      // タスク・ログ・グラフ描画
+      renderTasks();
+      renderLogs();
+      renderCharts();
+      renderYoutubeLists();
+
+      // イベント登録
+      document.getElementById('taskForm').addEventListener('submit', addTask);
+      document.getElementById('logForm').addEventListener('submit', addLogFromModal);
+      document.getElementById('aiInput').addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' && !e.shiftKey) {
+          e.preventDefault();
+          sendAiMessage();
+        }
+      });
+
+      // タブ切替・復帰時に正確な残り時間を再計算
+      document.addEventListener('visibilitychange', () => {
+        if (!document.hidden && isTimerRunning) {
+          syncTimerWithClock();
+        }
+      });
+      window.addEventListener('focus', () => {
+        if (isTimerRunning) {
+          syncTimerWithClock();
+        }
+      });
+    });
+
+    // =========================================================
+    // ユーティリティ（ダークモード・トースト）
+    // =========================================================
+    function toggleDarkMode() {
+      const isDark = document.documentElement.classList.toggle('dark');
+      localStorage.setItem('studyflow_dark', isDark ? '1' : '0');
+    }
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      toast.textContent = msg;
+      toast.classList.remove('hidden');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toast.classList.add('hidden'), 2600);
+    }
+
+    // =========================================================
+    // 集中タイマー制御（バックグラウンド・再読込対応）
+    // =========================================================
+    function persistTimerState() {
+      localStorage.setItem(TIMER_STATE_KEY, JSON.stringify({
+        mode: timerMode,
+        remainingSeconds,
+        isRunning: isTimerRunning,
+        endTimestamp: timerEndTimestamp
+      }));
+    }
+
+    function updateDocumentTitle() {
+      const mins = String(Math.floor(remainingSeconds / 60)).padStart(2, '0');
+      const secs = String(remainingSeconds % 60).padStart(2, '0');
+      if (isTimerRunning) {
+        const label = timerMode === 'focus' ? '集中' : '休憩';
+        document.title = `${mins}:${secs} (${label}) - StudyFlow`;
+      } else {
+        document.title = 'StudyFlow - 勉強管理アプリ';
+      }
+    }
+
+    function notifyTimerComplete(title, body) {
+      showToast(body);
+      if ('Notification' in window && Notification.permission === 'granted') {
+        try {
+          new Notification(title, { body });
+        } catch (_) {}
+      }
+    }
+
+    function handleTimerCompleted() {
+      const completedMode = timerMode;
+      pauseTimer({ keepRemaining: false });
+      remainingSeconds = 0;
+      updateTimerDisplay();
+      persistTimerState();
+
+      if (completedMode === 'focus') {
+        saveTimerLog(timerConfig.focus, 'ポモドーロ完了');
+        notifyTimerComplete('StudyFlow - 集中完了', '集中時間が終了しました！お疲れさまでした');
+      } else {
+        notifyTimerComplete('StudyFlow - 休憩終了', '休憩時間が終了しました！次の集中を始めましょう');
+      }
+    }
+
+    function syncTimerWithClock() {
+      if (!isTimerRunning || !timerEndTimestamp) return;
+      const left = Math.max(0, Math.ceil((timerEndTimestamp - Date.now()) / 1000));
+      remainingSeconds = left;
+      updateTimerDisplay();
+      persistTimerState();
+      if (left <= 0) {
+        handleTimerCompleted();
+      }
+    }
+
+    function restoreTimerState() {
+      try {
+        const raw = localStorage.getItem(TIMER_STATE_KEY);
+        if (!raw) return;
+        const saved = JSON.parse(raw);
+        if (!saved) return;
+
+        timerMode = saved.mode === 'break' ? 'break' : 'focus';
+        const focusBtn = document.getElementById('modeFocusBtn');
+        const breakBtn = document.getElementById('modeBreakBtn');
+        if (timerMode === 'focus') {
+          focusBtn.className = 'px-4 py-1.5 rounded-xl text-sm font-semibold bg-white text-slate-900 shadow-sm transition';
+          breakBtn.className = 'px-4 py-1.5 rounded-xl text-sm font-medium text-white/90 hover:text-white transition';
+        } else {
+          breakBtn.className = 'px-4 py-1.5 rounded-xl text-sm font-semibold bg-white text-slate-900 shadow-sm transition';
+          focusBtn.className = 'px-4 py-1.5 rounded-xl text-sm font-medium text-white/90 hover:text-white transition';
+        }
+
+        if (saved.isRunning && saved.endTimestamp) {
+          const left = Math.ceil((saved.endTimestamp - Date.now()) / 1000);
+          if (left > 0) {
+            remainingSeconds = left;
+            timerEndTimestamp = saved.endTimestamp;
+            startTimer({ resumeExistingEnd: true });
+          } else {
+            remainingSeconds = 0;
+            timerEndTimestamp = null;
+            isTimerRunning = false;
+            handleTimerCompleted();
+          }
+        } else if (typeof saved.remainingSeconds === 'number') {
+          remainingSeconds = Math.max(0, saved.remainingSeconds);
+        }
+      } catch (_) {}
+    }
+
+    function updateTimerDisplay() {
+      const mins = String(Math.floor(remainingSeconds / 60)).padStart(2, '0');
+      const secs = String(remainingSeconds % 60).padStart(2, '0');
+      document.getElementById('timerDisplay').textContent = `${mins}:${secs}`;
+      updateDocumentTitle();
+    }
+
+    function setTimerMode(mode) {
+      timerMode = mode;
+      pauseTimer();
+      remainingSeconds = (mode === 'focus' ? timerConfig.focus : timerConfig.break) * 60;
+      timerEndTimestamp = null;
+      updateTimerDisplay();
+      persistTimerState();
+
+      const focusBtn = document.getElementById('modeFocusBtn');
+      const breakBtn = document.getElementById('modeBreakBtn');
+      if (mode === 'focus') {
+        focusBtn.className = 'px-4 py-1.5 rounded-xl text-sm font-semibold bg-white text-slate-900 shadow-sm transition';
+        breakBtn.className = 'px-4 py-1.5 rounded-xl text-sm font-medium text-white/90 hover:text-white transition';
+      } else {
+        breakBtn.className = 'px-4 py-1.5 rounded-xl text-sm font-semibold bg-white text-slate-900 shadow-sm transition';
+        focusBtn.className = 'px-4 py-1.5 rounded-xl text-sm font-medium text-white/90 hover:text-white transition';
+      }
+    }
+
+    function toggleTimer() {
+      if (isTimerRunning) {
+        pauseTimer();
+      } else {
+        if ('Notification' in window && Notification.permission === 'default') {
+          Notification.requestPermission().catch(() => {});
+        }
+        startTimer();
+      }
+    }
+
+    function startTimer(options = {}) {
+      if (isTimerRunning && timerInterval) return;
+      if (remainingSeconds <= 0) {
+        remainingSeconds = (timerMode === 'focus' ? timerConfig.focus : timerConfig.break) * 60;
+      }
+      if (!options.resumeExistingEnd || !timerEndTimestamp) {
+        timerEndTimestamp = Date.now() + remainingSeconds * 1000;
+      }
+      isTimerRunning = true;
+      document.getElementById('timerStartBtn').textContent = '一時停止';
+      persistTimerState();
+      updateDocumentTitle();
+
+      clearInterval(timerInterval);
+      timerInterval = setInterval(() => {
+        syncTimerWithClock();
+      }, 500);
+    }
+
+    function pauseTimer() {
+      if (isTimerRunning && timerEndTimestamp) {
+        remainingSeconds = Math.max(0, Math.ceil((timerEndTimestamp - Date.now()) / 1000));
+      }
+      isTimerRunning = false;
+      timerEndTimestamp = null;
+      clearInterval(timerInterval);
+      timerInterval = null;
+      const btn = document.getElementById('timerStartBtn');
+      if (btn) btn.textContent = 'スタート';
+      updateTimerDisplay();
+      persistTimerState();
+    }
+
+    function resetTimer() {
+      pauseTimer();
+      remainingSeconds = (timerMode === 'focus' ? timerConfig.focus : timerConfig.break) * 60;
+      timerEndTimestamp = null;
+      updateTimerDisplay();
+      persistTimerState();
+    }
+
+    function toggleTimerSettings() {
+      document.getElementById('timerSettingsPanel').classList.toggle('hidden');
+    }
+
+    function applyTimerSettings() {
+      const f = Math.max(1, Math.min(180, parseInt(document.getElementById('inputFocusMin').value, 10) || 25));
+      const b = Math.max(1, Math.min(60, parseInt(document.getElementById('inputBreakMin').value, 10) || 5));
+      timerConfig = { focus: f, break: b };
+      localStorage.setItem('studyflow_timer_config', JSON.stringify(timerConfig));
+      document.getElementById('focusLabelMin').textContent = f;
+      document.getElementById('breakLabelMin').textContent = b;
+      document.getElementById('timerSettingsPanel').classList.add('hidden');
+      resetTimer();
+      showToast('タイマー時間を更新しました');
+    }
+
+    function saveTimerLog(minutes, memoText) {
+      const subject = document.getElementById('timerSubject').value;
+      const date = new Date().toISOString().split('T')[0];
+      logs.unshift({ id: Date.now(), subject, minutes, date, memo: memoText });
+      localStorage.setItem('studyflow_logs', JSON.stringify(logs));
+      renderLogs();
+      renderCharts();
+    }
+
+    function saveCurrentTimerSession() {
+      if (isTimerRunning && timerEndTimestamp) {
+        remainingSeconds = Math.max(0, Math.ceil((timerEndTimestamp - Date.now()) / 1000));
+      }
+      const totalSecs = (timerMode === 'focus' ? timerConfig.focus : timerConfig.break) * 60;
+      const elapsedMin = Math.max(1, Math.round((totalSecs - remainingSeconds) / 60));
+      if (timerMode === 'break') {
+        showToast('休憩モード中は記録できません');
+        return;
+      }
+      saveTimerLog(elapsedMin, 'タイマー学習');
+      showToast(`${elapsedMin}分の学習を記録しました`);
+      resetTimer();
+    }
+
+    // =========================================================
+    // 日替わり自然背景 & 撮影スポット詳細モーダル
+    // =========================================================
+    function initDailyBackground() {
+      const today = new Date();
+      const dayOfYear = Math.floor((today - new Date(today.getFullYear(), 0, 0)) / 86400000);
+      currentBgIndex = dayOfYear % NATURE_BACKGROUNDS.length;
+      applyBackground(currentBgIndex);
+    }
+
+    function applyBackground(index) {
+      const bg = NATURE_BACKGROUNDS[index];
+      if (!bg) return;
+      document.getElementById('timerBgImage').style.backgroundImage = `url('${bg.url}')`;
+      document.getElementById('locationCaption').textContent = bg.name;
+    }
+
+    function nextTimerBackground() {
+      currentBgIndex = (currentBgIndex + 1) % NATURE_BACKGROUNDS.length;
+      applyBackground(currentBgIndex);
+    }
+
+    function openLocationModal() {
+      const bg = NATURE_BACKGROUNDS[currentBgIndex];
+      if (!bg) return;
+      document.getElementById('locModalTitle').textContent = bg.name;
+      document.getElementById('locModalCountry').textContent = bg.country;
+      document.getElementById('locModalDesc').textContent = bg.desc;
+      document.getElementById('locModalMapLink').href = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(bg.name + ' ' + bg.country)}`;
+      document.getElementById('locationModal').classList.remove('hidden');
+    }
+
+    function closeLocationModal() {
+      document.getElementById('locationModal').classList.add('hidden');
+    }
+
+    // =========================================================
+    // YouTube プレーヤー制御
+    // =========================================================
+    function extractYoutubeId(input) {
+      const trimmed = (input || '').trim();
+      if (!trimmed) return null;
+      if (/^[a-zA-Z0-9_-]{11}$/.test(trimmed)) return trimmed;
+      try {
+        const url = new URL(trimmed);
+        if (url.hostname.includes('youtu.be')) {
+          return url.pathname.slice(1).split('/')[0] || null;
+        }
+        if (url.searchParams.get('v')) {
+          return url.searchParams.get('v');
+        }
+        const match = url.pathname.match(/\/(?:embed|shorts|live)\/([a-zA-Z0-9_-]{11})/);
+        if (match) return match[1];
+      } catch (_) {}
+      const fallback = trimmed.match(/([a-zA-Z0-9_-]{11})/);
+      return fallback ? fallback[1] : null;
+    }
+
+    function playYoutubeVideo(videoId, label = 'YouTube 再生中') {
+      const wrapper = document.getElementById('ytPlayerWrapper');
+      const frame = document.getElementById('ytPlayerFrame');
+      const status = document.getElementById('ytStatus');
+      const extLink = document.getElementById('ytExternalLink');
+      const params = new URLSearchParams({
+        autoplay: '0',
+        loop: '1',
+        playlist: videoId,
+        rel: '0',
+        playsinline: '1'
+      });
+      frame.src = `https://www.youtube.com/embed/${videoId}?${params.toString()}`;
+      wrapper.classList.remove('hidden');
+      if (extLink) {
+        extLink.href = `https://www.youtube.com/watch?v=${videoId}`;
+        extLink.classList.remove('hidden');
+      }
+      status.textContent = label;
+      recordYoutubeHistory(videoId, label.replace(/^再生中:\s*/, ''));
+      showToast('動画を読み込みました。再生できない場合は「YouTubeで開く ↗」をお使いください');
+    }
+
+    function recordYoutubeHistory(videoId, title) {
+      const cleanTitle = (title && title !== 'YouTube 再生中') ? title : `YouTube (${videoId})`;
+      currentYoutubeItem = { videoId, title: cleanTitle };
+      ytHistory = [
+        { videoId, title: cleanTitle, playedAt: new Date().toLocaleString('ja-JP', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }) },
+        ...ytHistory.filter(item => item.videoId !== videoId)
+      ].slice(0, 20);
+      localStorage.setItem('studyflow_yt_history', JSON.stringify(ytHistory));
+      renderYoutubeLists();
+    }
+
+    function toggleYoutubeFavorite(videoId, title = '') {
+      const exists = ytFavorites.some(item => item.videoId === videoId);
+      if (exists) {
+        ytFavorites = ytFavorites.filter(item => item.videoId !== videoId);
+        showToast('お気に入りから解除しました');
+      } else {
+        const histItem = ytHistory.find(item => item.videoId === videoId);
+        const favTitle = title || (histItem ? histItem.title : `YouTube (${videoId})`);
+        ytFavorites.unshift({ videoId, title: favTitle });
+        showToast('お気に入りに登録しました');
+      }
+      localStorage.setItem('studyflow_yt_favorites', JSON.stringify(ytFavorites));
+      renderYoutubeLists();
+    }
+
+    function deleteYoutubeHistoryItem(videoId) {
+      ytHistory = ytHistory.filter(item => item.videoId !== videoId);
+      localStorage.setItem('studyflow_yt_history', JSON.stringify(ytHistory));
+      renderYoutubeLists();
+    }
+
+    function clearYoutubeHistory() {
+      ytHistory = [];
+      localStorage.setItem('studyflow_yt_history', JSON.stringify(ytHistory));
+      renderYoutubeLists();
+      showToast('再生履歴を消去しました');
+    }
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function renderYoutubeLists() {
+      const favList = document.getElementById('ytFavoritesList');
+      const favCount = document.getElementById('ytFavCount');
+      const histList = document.getElementById('ytHistoryList');
+      if (!favList || !histList) return;
+
+      favCount.textContent = `${ytFavorites.length}件`;
+      if (ytFavorites.length === 0) {
+        favList.innerHTML = '<span class="text-[11px] text-slate-400">履歴の ★ から登録できます</span>';
+      } else {
+        favList.innerHTML = ytFavorites.map(item => `
+          <div class="inline-flex items-center gap-1 rounded-lg bg-amber-500/15 border border-amber-400/30 px-2 py-1 text-[11px] text-amber-100">
+            <button type="button" onclick="loadPresetYoutube('${item.videoId}', '${escapeHtml(item.title)}')" class="hover:underline truncate max-w-[160px]">
+              ★ ${escapeHtml(item.title)}
+            </button>
+            <button type="button" onclick="toggleYoutubeFavorite('${item.videoId}')" title="お気に入り解除" class="text-amber-300 hover:text-white ml-0.5">✕</button>
+          </div>
+        `).join('');
+      }
+
+      if (ytHistory.length === 0) {
+        histList.innerHTML = '<li class="text-[11px] text-slate-400 py-1">まだ再生履歴はありません</li>';
+      } else {
+        histList.innerHTML = ytHistory.map(item => {
+          const isFav = ytFavorites.some(f => f.videoId === item.videoId);
+          return `
+            <li class="flex items-center justify-between gap-2 rounded-xl bg-white/5 hover:bg-white/10 px-2.5 py-1.5 text-[11px] transition">
+              <button type="button" onclick="loadPresetYoutube('${item.videoId}', '${escapeHtml(item.title)}')" class="flex-1 min-w-0 text-left flex items-center gap-2">
+                <span class="truncate text-slate-100">${escapeHtml(item.title)}</span>
+                <span class="text-[10px] text-slate-400 flex-shrink-0">${escapeHtml(item.playedAt || '')}</span>
+              </button>
+              <div class="flex items-center gap-1 flex-shrink-0">
+                <button type="button" onclick="toggleYoutubeFavorite('${item.videoId}', '${escapeHtml(item.title)}')" title="お気に入り切替" class="px-1 ${isFav ? 'text-amber-300' : 'text-slate-400 hover:text-amber-200'}">
+                  ${isFav ? '★' : '☆'}
+                </button>
+                <button type="button" onclick="deleteYoutubeHistoryItem('${item.videoId}')" title="履歴から削除" class="px-1 text-slate-400 hover:text-rose-300">
+                  ✕
+                </button>
+              </div>
+            </li>
+          `;
+        }).join('');
+      }
+    }
+
+    function loadPresetYoutube(videoId, title) {
+      document.getElementById('ytUrlInput').value = `https://www.youtube.com/watch?v=${videoId}`;
+      playYoutubeVideo(videoId, `再生中: ${title}`);
+    }
+
+    function handleYoutubeUrlSubmit(e) {
+      e.preventDefault();
+      const input = document.getElementById('ytUrlInput').value;
+      const videoId = extractYoutubeId(input);
+      if (!videoId) {
+        showToast('有効なYouTubeのURLまたは動画IDを入力してください');
+        return;
+      }
+      playYoutubeVideo(videoId, 'YouTube 再生中');
+    }
+
+    function stopYoutube() {
+      const wrapper = document.getElementById('ytPlayerWrapper');
+      const frame = document.getElementById('ytPlayerFrame');
+      const status = document.getElementById('ytStatus');
+      const extLink = document.getElementById('ytExternalLink');
+      frame.src = '';
+      wrapper.classList.add('hidden');
+      if (extLink) extLink.classList.add('hidden');
+      status.textContent = '停止中';
+    }
+
+    // =========================================================
+    // タスク管理
+    // =========================================================
+    function addTask(e) {
+      e.preventDefault();
+      const input = document.getElementById('taskInput');
+      const text = input.value.trim();
+      if (!text) return;
+      tasks.unshift({ id: Date.now(), text, done: false });
+      localStorage.setItem('studyflow_tasks', JSON.stringify(tasks));
+      input.value = '';
+      renderTasks();
+    }
+
+    function toggleTask(id) {
+      tasks = tasks.map(t => t.id === id ? { ...t, done: !t.done } : t);
+      localStorage.setItem('studyflow_tasks', JSON.stringify(tasks));
+      renderTasks();
+    }
+
+    function deleteTask(id) {
+      tasks = tasks.filter(t => t.id !== id);
+      localStorage.setItem('studyflow_tasks', JSON.stringify(tasks));
+      renderTasks();
+    }
+
+    function renderTasks() {
+      const list = document.getElementById('taskList');
+      if (tasks.length === 0) {
+        list.innerHTML = '<li class="text-xs text-slate-400 text-center py-4">タスクはまだありません</li>';
+        return;
+      }
+      list.innerHTML = tasks.map(t => `
+        <li class="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/60">
+          <label class="flex items-center gap-2.5 cursor-pointer flex-1 min-w-0">
+            <input type="checkbox" ${t.done ? 'checked' : ''} onchange="toggleTask(${t.id})" class="w-4 h-4 accent-indigo-600 rounded" />
+            <span class="text-sm truncate ${t.done ? 'line-through text-slate-400' : ''}">${t.text}</span>
+          </label>
+          <button onclick="deleteTask(${t.id})" class="text-slate-400 hover:text-rose-500 text-xs px-1.5 py-0.5">削除</button>
+        </li>
+      `).join('');
+    }
+
+    // =========================================================
+    // 学習ログ & グラフ
+    // =========================================================
+    function openLogModal() { document.getElementById('logModal').classList.remove('hidden'); }
+    function closeLogModal() { document.getElementById('logModal').classList.add('hidden'); }
+
+    function addLogFromModal(e) {
+      e.preventDefault();
+      const subject = document.getElementById('logSubject').value;
+      const minutes = parseInt(document.getElementById('logMinutes').value, 10) || 30;
+      const date = document.getElementById('logDate').value;
+      const memo = document.getElementById('logMemo').value.trim();
+      logs.unshift({ id: Date.now(), subject, minutes, date, memo });
+      localStorage.setItem('studyflow_logs', JSON.stringify(logs));
+      document.getElementById('logMemo').value = '';
+      closeLogModal();
+      renderLogs();
+      renderCharts();
+      showToast('学習ログを保存しました');
+    }
+
+    function deleteLog(id) {
+      logs = logs.filter(l => l.id !== id);
+      localStorage.setItem('studyflow_logs', JSON.stringify(logs));
+      renderLogs();
+      renderCharts();
+    }
+
+    function renderLogs() {
+      const list = document.getElementById('logList');
+      document.getElementById('logCountBadge').textContent = `${logs.length}件`;
+      if (logs.length === 0) {
+        list.innerHTML = '<li class="text-xs text-slate-400 text-center py-6">学習記録がまだありません</li>';
+        return;
+      }
+      list.innerHTML = logs.slice(0, 30).map(l => {
+        const color = SUBJECT_COLORS[l.subject] || '#64748b';
+        return `
+          <li class="p-3 rounded-2xl bg-slate-50 dark:bg-slate-800/60 flex items-start justify-between gap-2">
+            <div class="min-w-0">
+              <div class="flex items-center gap-2 flex-wrap">
+                <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold text-white" style="background:${color}">${l.subject}</span>
+                <span class="text-sm font-bold">${l.minutes}分</span>
+                <span class="text-[11px] text-slate-400">${l.date}</span>
+              </div>
+              ${l.memo ? `<p class="text-xs text-slate-600 dark:text-slate-300 mt-1.5">${l.memo}</p>` : ''}
+            </div>
+            <button onclick="deleteLog(${l.id})" class="text-xs text-slate-400 hover:text-rose-500">✕</button>
+          </li>
+        `;
+      }).join('');
+    }
+
+    function renderCharts() {
+      // 直近7日間棒グラフ
+      const days = [];
+      for (let i = 6; i >= 0; i--) {
+        const d = new Date();
+        d.setDate(d.getDate() - i);
+        const key = d.toISOString().split('T')[0];
+        const sum = logs.filter(l => l.date === key).reduce((a, b) => a + b.minutes, 0);
+        days.push({ label: `${d.getMonth() + 1}/${d.getDate()}`, sum });
+      }
+      const maxVal = Math.max(60, ...days.map(d => d.sum));
+      const weeklyTotal = days.reduce((a, b) => a + b.sum, 0);
+      document.getElementById('weeklyTotalBadge').textContent = `合計 ${weeklyTotal}分`;
+      document.getElementById('weeklyBarChart').innerHTML = days.map(d => {
+        const pct = Math.max(4, Math.round((d.sum / maxVal) * 100));
+        return `
+          <div class="flex-1 flex flex-col items-center gap-1.5 h-full justify-end">
+            <span class="text-[10px] text-slate-500 dark:text-slate-400">${d.sum > 0 ? d.sum : ''}</span>
+            <div class="w-full rounded-t-lg bg-indigo-500/85 dark:bg-indigo-400/85 transition-all" style="height:${pct}%"></div>
+            <span class="text-[10px] text-slate-500">${d.label}</span>
+          </div>
+        `;
+      }).join('');
+
+      // 教科別ドーナツグラフ
+      const totals = {};
+      let grandTotal = 0;
+      logs.forEach(l => {
+        totals[l.subject] = (totals[l.subject] || 0) + l.minutes;
+        grandTotal += l.minutes;
+      });
+      document.getElementById('totalStudyHours').textContent = `${(grandTotal / 60).toFixed(1)}h`;
+
+      const donut = document.getElementById('subjectDonutChart');
+      const legend = document.getElementById('subjectLegend');
+      if (grandTotal === 0) {
+        donut.style.background = '';
+        legend.innerHTML = '<li class="text-slate-400">記録を追加すると割合が表示されます</li>';
+        return;
+      }
+      let acc = 0;
+      const entries = Object.entries(totals).sort((a, b) => b[1] - a[1]);
+      const stops = entries.map(([subj, min]) => {
+        const start = (acc / grandTotal) * 360;
+        acc += min;
+        const end = (acc / grandTotal) * 360;
+        const color = SUBJECT_COLORS[subj] || '#64748b';
+        return `${color} ${start}deg ${end}deg`;
+      });
+      donut.style.background = `conic-gradient(${stops.join(', ')})`;
+      legend.innerHTML = entries.map(([subj, min]) => {
+        const pct = Math.round((min / grandTotal) * 100);
+        const color = SUBJECT_COLORS[subj] || '#64748b';
+        return `
+          <li class="flex items-center justify-between gap-2">
+            <span class="flex items-center gap-1.5 truncate">
+              <span class="w-2.5 h-2.5 rounded-full flex-shrink-0" style="background:${color}"></span>
+              <span class="truncate">${subj}</span>
+            </span>
+            <span class="text-slate-500 dark:text-slate-400 font-medium">${pct}%</span>
+          </li>
+        `;
+      }).join('');
+    }
+
+    // =========================================================
+    // PCアプリ化 & AIモーダル
+    // =========================================================
+    function openPwaModal() { document.getElementById('pwaModal').classList.remove('hidden'); }
+    function closePwaModal() { document.getElementById('pwaModal').classList.add('hidden'); }
+    function openAiModal() { document.getElementById('aiModal').classList.remove('hidden'); }
+    function closeAiModal() { document.getElementById('aiModal').classList.add('hidden'); }
+
+    function clearAiChat() {
+      document.getElementById('aiChatMessages').innerHTML = `
+        <div class="bg-slate-100 dark:bg-slate-800 rounded-2xl p-3 max-w-[85%]">
+          履歴をクリアしました。新しい質問をどうぞ！
+        </div>
+      `;
+    }
+
+    function sendAiMessage() {
+      const input = document.getElementById('aiInput');
+      const text = input.value.trim();
+      if (!text) return;
+      const box = document.getElementById('aiChatMessages');
+      box.innerHTML += `<div class="ml-auto bg-indigo-600 text-white rounded-2xl p-3 max-w-[85%]">${text}</div>`;
+      input.value = '';
+      setTimeout(() => {
+        box.innerHTML += `<div class="bg-slate-100 dark:bg-slate-800 rounded-2xl p-3 max-w-[85%]">「${text}」についてですね。まずはポイントを整理して、25分タイマーで演習を進めてみましょう！（オフラインdemo応答）</div>`;
+        box.scrollTop = box.scrollHeight;
+      }, 450);
+      box.scrollTop = box.scrollHeight;
+    }
+  </script>
+</body>
+</html>
