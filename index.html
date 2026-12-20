@@ -3,10 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#4f46e5" />
   <title>StudyFlow - 勉強管理アプリ</title>
-  <meta name="theme-color" content="#0f172a" />
-  <meta name="description" content="集中タイマー・環境音・タスク管理・学習記録・AI質問をひとつにまとめた勉強管理アプリ" />
-  <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
   <script>
     tailwind.config = {
@@ -14,1104 +12,1878 @@
       theme: {
         extend: {
           fontFamily: {
-            sans: ['Inter', 'Hiragino Kaku Gothic ProN', 'Yu Gothic', 'sans-serif'],
-          }
-        }
-      }
-    }
+            sans: ['Inter', 'Hiragino Kaku Gothic ProN', 'Yu Gothic', 'Meiryo', 'sans-serif'],
+          },
+        },
+      },
+    };
   </script>
-  <!-- Google Fonts: Inter -->
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <style>
-    body { font-family: 'Inter', 'Hiragino Kaku Gothic ProN', 'Yu Gothic', sans-serif; }
-    /* カスタムスクロールバー */
-    ::-webkit-scrollbar { width: 6px; height: 6px; }
-    ::-webkit-scrollbar-track { background: transparent; }
-    ::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.4); border-radius: 9999px; }
-    ::-webkit-scrollbar-thumb:hover { background: rgba(148, 163, 184, 0.7); }
+    body { font-family: 'Inter', 'Hiragino Kaku Gothic ProN', 'Yu Gothic', 'Meiryo', sans-serif; }
+    #toast { transition: opacity 0.25s ease, transform 0.25s ease; }
+    .timer-bg-layer {
+      background-size: cover;
+      background-position: center;
+      transition: background-image 0.5s ease;
+    }
+    /* 集中モード（Zen） */
+    body.zen-mode header,
+    body.zen-mode .zen-dim {
+      opacity: 0.14;
+      filter: blur(1px);
+      transition: opacity 0.35s ease, filter 0.35s ease;
+    }
+    body.zen-mode header:hover,
+    body.zen-mode .zen-dim:hover {
+      opacity: 0.95;
+      filter: none;
+    }
+    header, .zen-dim {
+      transition: opacity 0.35s ease, filter 0.35s ease;
+    }
   </style>
 </head>
-<body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 min-h-screen transition-colors duration-200">
+<body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 min-h-screen antialiased">
   <!-- ヘッダー -->
-  <header class="sticky top-0 z-30 bg-white/80 dark:bg-slate-900/80 backdrop-blur-md border-b border-slate-200 dark:border-slate-800">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-2">
+  <header class="sticky top-0 z-30 border-b border-slate-200/80 dark:border-slate-800 bg-white/90 dark:bg-slate-900/90 backdrop-blur">
+    <div class="max-w-7xl mx-auto px-3 sm:px-4 py-2 flex flex-wrap items-center justify-between gap-2">
       <div class="flex items-center gap-2.5">
-        <div class="w-9 h-9 rounded-xl bg-indigo-600 text-white flex items-center justify-center shadow-sm">
-          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
-          </svg>
-        </div>
+        <span class="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-indigo-600 text-white font-bold shadow-sm">S</span>
         <div>
-          <h1 class="text-lg font-bold tracking-tight leading-none">StudyFlow</h1>
-          <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 hidden sm:block">集中・記録・振り返りの学習ワークスペース</p>
+          <h1 class="text-base sm:text-lg font-bold leading-tight">StudyFlow</h1>
+          <p id="streakSummary" class="text-xs text-slate-500 dark:text-slate-400">累計ログ 0件 ・ 合計 0分</p>
         </div>
       </div>
 
-      <div class="flex items-center gap-1.5 sm:gap-2">
-        <button onclick="openAiModal()" class="px-3 py-2 rounded-xl text-xs sm:text-sm font-medium bg-indigo-50 text-indigo-700 hover:bg-indigo-100 dark:bg-indigo-500/15 dark:text-indigo-300 dark:hover:bg-indigo-500/25 transition flex items-center gap-1.5">
-          <span>AIに質問</span>
-        </button>
-        <button onclick="openPwaModal()" class="hidden md:flex px-3 py-2 rounded-xl text-xs sm:text-sm font-medium bg-slate-100 text-slate-700 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700 transition items-center gap-1.5">
-          <span>PCアプリ化</span>
-        </button>
-        <button onclick="openLogModal()" class="px-3 sm:px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-indigo-600 text-white hover:bg-indigo-700 shadow-sm transition">
-          + 学習を記録
-        </button>
-        <button onclick="toggleDarkMode()" aria-label="テーマ切替" class="p-2 rounded-xl bg-slate-100 text-slate-700 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700 transition">
-          <svg id="themeIcon" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" />
-          </svg>
-        </button>
+      <div class="flex flex-wrap items-center gap-1.5 sm:gap-2">
+        <div id="jstClock" class="px-3 py-1 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xl sm:text-2xl font-mono font-semibold tabular-nums">
+          --/-- (--) --:--:-- JST
+        </div>
+        <button type="button" onclick="openLogModal()" class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-medium shadow-sm">学習を記録</button>
+        <button type="button" onclick="openTimetableModal()" class="px-2.5 py-1.5 rounded-lg border border-indigo-300 dark:border-indigo-700 bg-indigo-50 dark:bg-indigo-950/40 text-indigo-700 dark:text-indigo-200 hover:bg-indigo-100 dark:hover:bg-indigo-900/50 text-xs sm:text-sm font-medium">📅 時間割</button>
+        <button type="button" onclick="openBadgeModal()" class="px-2.5 py-1.5 rounded-lg border border-amber-300 dark:border-amber-700 bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-200 hover:bg-amber-100 dark:hover:bg-amber-900/50 text-xs sm:text-sm font-medium">🏆 バッジ</button>
+        <button type="button" onclick="openDataSettingsModal()" class="px-2.5 py-1.5 rounded-lg border border-emerald-300 dark:border-emerald-700 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-200 hover:bg-emerald-100 dark:hover:bg-emerald-900/50 text-xs sm:text-sm font-medium">⚙️ データ・設定</button>
+        <button type="button" onclick="openAiModal()" class="px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-xs sm:text-sm font-medium">AIに質問</button>
+        <button type="button" onclick="openPwaModal()" class="hidden xl:inline-flex px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-xs sm:text-sm font-medium">PCアプリ化</button>
+        <div class="relative">
+          <button type="button" onclick="toggleAuthMenu()" class="px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-xs sm:text-sm font-medium">ログイン ▾</button>
+          <div id="authDropdown" class="hidden absolute right-0 mt-1 w-48 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 shadow-lg p-1 z-40">
+            <button type="button" onclick="signInWithGoogle()" class="w-full text-left px-3 py-2 rounded-lg text-sm hover:bg-slate-100 dark:hover:bg-slate-800">Googleでログイン</button>
+            <button type="button" onclick="openSignupModal()" class="w-full text-left px-3 py-2 rounded-lg text-sm hover:bg-slate-100 dark:hover:bg-slate-800">アカウントを作成</button>
+          </div>
+        </div>
+        <button type="button" onclick="toggleDarkMode()" class="px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-sm" aria-label="テーマ切替">🌓</button>
       </div>
     </div>
   </header>
 
   <!-- メインコンテンツ -->
-  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 grid grid-cols-1 lg:grid-cols-12 gap-6">
-    <!-- 左カラム（タイマー・環境音・グラフ） -->
-    <div class="lg:col-span-7 flex flex-col gap-6">
-      <!-- 集中タイマー + 環境音カード（日替わり自然背景） -->
-      <section id="timerCard" class="relative overflow-hidden rounded-3xl shadow-lg border border-slate-200/70 dark:border-slate-800 text-white bg-slate-900 min-h-[430px] flex flex-col justify-between">
-        <!-- 背景画像 -->
-        <div id="timerBgImage" class="absolute inset-0 bg-cover bg-center transition-all duration-700 scale-105"></div>
-        <!-- 暗いグラデーションオーバーレイ -->
-        <div class="absolute inset-0 bg-gradient-to-b from-slate-950/65 via-slate-950/55 to-slate-950/85"></div>
-
-        <!-- カード中身 -->
-        <div class="relative z-10 p-5 sm:p-7 flex flex-col gap-6">
-          <!-- 上段：モード切替 & 設定 -->
-          <div class="flex flex-wrap items-center justify-between gap-3">
-            <div class="inline-flex bg-white/15 backdrop-blur-md p-1 rounded-2xl border border-white/15">
-              <button id="modeFocusBtn" onclick="setTimerMode('focus')" class="px-4 py-1.5 rounded-xl text-sm font-semibold bg-white text-slate-900 shadow-sm transition">
-                集中 (<span id="focusLabelMin">25</span>分)
-              </button>
-              <button id="modeBreakBtn" onclick="setTimerMode('break')" class="px-4 py-1.5 rounded-xl text-sm font-medium text-white/90 hover:text-white transition">
-                休憩 (<span id="breakLabelMin">5</span>分)
-              </button>
-            </div>
-            <div class="flex items-center gap-2">
-              <select id="timerSubject" class="bg-white/15 backdrop-blur-md border border-white/20 text-white text-sm rounded-xl px-3 py-1.5 focus:outline-none focus:ring-2 focus:ring-indigo-400">
-                <option class="text-slate-900" value="数学">数学</option>
-                <option class="text-slate-900" value="英語">英語</option>
-                <option class="text-slate-900" value="国語">国語</option>
-                <option class="text-slate-900" value="理科">理科</option>
-                <option class="text-slate-900" value="社会">社会</option>
-                <option class="text-slate-900" value="プログラミング">プログラミング</option>
-                <option class="text-slate-900" value="資格勉強">資格勉強</option>
-                <option class="text-slate-900" value="その他">その他</option>
-              </select>
-              <button onclick="toggleTimerSettings()" title="タイマー時間設定" class="p-2 rounded-xl bg-white/15 hover:bg-white/25 backdrop-blur-md border border-white/15 transition">
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
-                  <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-                </svg>
-              </button>
-            </div>
+  <main class="max-w-7xl mx-auto px-3 sm:px-4 py-3 grid grid-cols-1 lg:grid-cols-12 gap-3.5">
+    <!-- 左カラム：目標・タイマー・YouTube・実績・分析グラフ -->
+    <section class="lg:col-span-8 space-y-3.5">
+      <!-- 目標＆試験日カウントダウンバー -->
+      <div class="zen-dim rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-3 shadow-sm flex flex-wrap items-center justify-between gap-3">
+        <div class="flex-1 min-w-[200px]">
+          <div class="flex items-center justify-between text-xs mb-1">
+            <span class="font-bold text-slate-700 dark:text-slate-200">🎯 今日の目標</span>
+            <span id="dailyGoalText" class="font-semibold tabular-nums text-indigo-600 dark:text-indigo-400">0 / 120分 (0%)</span>
           </div>
-
-          <!-- 時間設定パネル（折りたたみ） -->
-          <div id="timerSettingsPanel" class="hidden bg-slate-900/75 backdrop-blur-md border border-white/15 rounded-2xl p-4 flex flex-wrap items-end gap-3">
-            <div>
-              <label class="block text-xs text-slate-300 mb-1">集中時間 (分)</label>
-              <input id="inputFocusMin" type="number" min="1" max="180" value="25" class="w-24 px-3 py-1.5 rounded-xl bg-white/10 border border-white/20 text-white text-sm focus:outline-none focus:ring-2 focus:ring-indigo-400" />
-            </div>
-            <div>
-              <label class="block text-xs text-slate-300 mb-1">休憩時間 (分)</label>
-              <input id="inputBreakMin" type="number" min="1" max="60" value="5" class="w-24 px-3 py-1.5 rounded-xl bg-white/10 border border-white/20 text-white text-sm focus:outline-none focus:ring-2 focus:ring-indigo-400" />
-            </div>
-            <button onclick="applyTimerSettings()" class="px-4 py-1.5 rounded-xl bg-indigo-500 hover:bg-indigo-600 text-white text-sm font-semibold transition">
-              適用
-            </button>
-          </div>
-
-          <!-- タイマー本体 -->
-          <div class="text-center py-2">
-            <div id="timerDisplay" class="text-6xl sm:text-7xl font-bold tracking-tight tabular-nums drop-shadow-md">25:00</div>
-            <div class="mt-5 flex flex-wrap items-center justify-center gap-3">
-              <button id="timerStartBtn" onclick="toggleTimer()" class="px-7 py-2.5 rounded-2xl bg-indigo-500 hover:bg-indigo-600 text-white font-semibold shadow-md transition active:scale-95">
-                スタート
-              </button>
-              <button onclick="resetTimer()" class="px-5 py-2.5 rounded-2xl bg-white/15 hover:bg-white/25 backdrop-blur-md border border-white/15 font-medium transition">
-                リセット
-              </button>
-              <button onclick="saveCurrentTimerSession()" class="px-5 py-2.5 rounded-2xl bg-emerald-500/85 hover:bg-emerald-500 text-white font-medium transition">
-                記録する
-              </button>
-            </div>
-          </div>
-
-          <!-- YouTube プレーヤー -->
-          <div class="bg-slate-950/55 backdrop-blur-md border border-white/15 rounded-2xl p-4">
-            <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
-              <div class="flex items-center gap-2">
-                <span class="text-xs font-semibold uppercase tracking-wider text-rose-300">YouTube プレーヤー</span>
-                <span id="ytStatus" class="text-[11px] text-slate-300">停止中</span>
-              </div>
-              <div class="flex items-center gap-1.5">
-                <button onclick="loadPresetYoutube('dRHtvFJnyO4', '窓際の優しい雨の音')" class="px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/20 border border-white/10 text-[11px] font-medium transition">
-                  🌧️ 窓際の雨
-                </button>
-                <a id="ytExternalLink" href="https://www.youtube.com/watch?v=dRHtvFJnyO4" target="_blank" rel="noopener noreferrer" class="hidden px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/20 border border-white/10 text-[11px] font-medium transition">
-                  YouTubeで開く ↗
-                </a>
-                <button onclick="stopYoutube()" class="px-2.5 py-1 rounded-lg bg-white/10 hover:bg-rose-500/40 border border-white/10 text-[11px] font-medium transition">
-                  停止
-                </button>
-              </div>
-            </div>
-
-            <form onsubmit="handleYoutubeUrlSubmit(event)" class="flex gap-2 mb-3">
-              <input id="ytUrlInput" type="text" placeholder="YouTubeのURLまたは動画IDを貼り付け..." class="flex-1 min-w-0 px-3 py-1.5 rounded-xl bg-white/10 border border-white/20 text-white placeholder-slate-400 text-xs focus:outline-none focus:ring-2 focus:ring-rose-400" />
-              <button type="submit" class="px-3.5 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-semibold transition flex-shrink-0">
-                再生
-              </button>
-            </form>
-
-            <div id="ytPlayerWrapper" class="hidden rounded-xl overflow-hidden border border-white/15 bg-black/60 aspect-video max-h-56 mx-auto">
-              <iframe
-                id="ytPlayerFrame"
-                class="w-full h-full"
-                src=""
-                title="YouTubeプレーヤー"
-                frameborder="0"
-                referrerpolicy="strict-origin-when-cross-origin"
-                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-                allowfullscreen></iframe>
-            </div>
-            <p class="mt-2 text-[11px] text-slate-400 text-center">
-              ※「エラー 153」が表示される場合は、プレビュー／ローカル環境の制限のため右上の「YouTubeで開く ↗」をご利用ください。
-            </p>
-
-            <!-- お気に入り & 再生履歴 -->
-            <div class="mt-3 pt-3 border-t border-white/10 space-y-3">
-              <div>
-                <div class="flex items-center justify-between mb-1.5">
-                  <span class="text-[11px] font-semibold text-amber-300">★ お気に入り</span>
-                  <span id="ytFavCount" class="text-[10px] text-slate-400">0件</span>
-                </div>
-                <div id="ytFavoritesList" class="flex flex-wrap gap-1.5"></div>
-              </div>
-
-              <div>
-                <div class="flex items-center justify-between mb-1.5">
-                  <span class="text-[11px] font-semibold text-slate-300">🕒 再生履歴</span>
-                  <button type="button" onclick="clearYoutubeHistory()" class="text-[10px] text-slate-400 hover:text-rose-300 transition">
-                    履歴を消去
-                  </button>
-                </div>
-                <ul id="ytHistoryList" class="space-y-1.5 max-h-36 overflow-y-auto pr-1"></ul>
-              </div>
-            </div>
+          <div class="h-2 w-full rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
+            <div id="dailyGoalBar" class="h-full rounded-full bg-gradient-to-r from-indigo-500 to-emerald-500 transition-all duration-300" style="width:0%"></div>
           </div>
         </div>
-
-        <!-- 右下：撮影スポット名 & 写真切替 -->
-        <div class="relative z-10 px-5 sm:px-7 pb-4 flex items-center justify-between gap-2 text-xs text-white/85">
-          <button onclick="openLocationModal()" class="hover:text-white underline decoration-white/40 underline-offset-4 transition flex items-center gap-1">
-            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
-              <path stroke-linecap="round" stroke-linejoin="round" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
-            </svg>
-            <span id="locationCaption">Yosemite Valley, USA</span>
-          </button>
-          <button onclick="nextTimerBackground()" class="px-2.5 py-1 rounded-lg bg-white/15 hover:bg-white/25 backdrop-blur-md transition">
-            写真を変更
-          </button>
+        <div class="flex items-center gap-2 shrink-0">
+          <div id="examCountdownBox" class="px-3 py-1.5 rounded-xl bg-indigo-50 dark:bg-indigo-950/50 border border-indigo-200 dark:border-indigo-800 text-xs">
+            <span class="text-slate-500 dark:text-slate-400">試験日:</span>
+            <span id="examCountdownText" class="font-bold text-indigo-700 dark:text-indigo-300 ml-1">未設定</span>
+          </div>
+          <button type="button" onclick="openDataSettingsModal('goals')" class="px-2 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-xs" title="目標・試験日を設定">✎</button>
         </div>
-      </section>
-
-      <!-- グラフセクション -->
-      <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-        <!-- 直近7日間の学習時間 -->
-        <section class="bg-white dark:bg-slate-900 rounded-3xl p-5 border border-slate-200 dark:border-slate-800 shadow-sm">
-          <div class="flex items-center justify-between mb-4">
-            <h2 class="text-sm font-bold text-slate-800 dark:text-slate-100">直近7日間の学習時間</h2>
-            <span id="weeklyTotalBadge" class="text-xs font-semibold text-indigo-600 dark:text-indigo-400">合計 0分</span>
-          </div>
-          <div id="weeklyBarChart" class="h-44 flex items-end justify-between gap-2 pt-4"></div>
-        </section>
-
-        <!-- 教科別の学習割合 -->
-        <section class="bg-white dark:bg-slate-900 rounded-3xl p-5 border border-slate-200 dark:border-slate-800 shadow-sm">
-          <h2 class="text-sm font-bold text-slate-800 dark:text-slate-100 mb-4">教科別の学習割合</h2>
-          <div class="flex items-center gap-4">
-            <div id="subjectDonutChart" class="w-28 h-28 rounded-full flex-shrink-0 relative flex items-center justify-center bg-slate-100 dark:bg-slate-800">
-              <div class="w-16 h-16 rounded-full bg-white dark:bg-slate-900 flex flex-col items-center justify-center">
-                <span id="totalStudyHours" class="text-xs font-bold">0h</span>
-                <span class="text-[10px] text-slate-500">合計</span>
-              </div>
-            </div>
-            <ul id="subjectLegend" class="flex-1 space-y-1.5 text-xs max-h-36 overflow-y-auto pr-1"></ul>
-          </div>
-        </section>
       </div>
-    </div>
 
-    <!-- 右カラム（学習タスク & 最近の学習ログ） -->
-    <div class="lg:col-span-5 flex flex-col gap-6">
-      <!-- 学習タスク -->
-      <section class="bg-white dark:bg-slate-900 rounded-3xl p-5 border border-slate-200 dark:border-slate-800 shadow-sm">
-        <h2 class="text-base font-bold mb-3">学習タスク</h2>
-        <form id="taskForm" class="flex gap-2 mb-4">
-          <input id="taskInput" type="text" placeholder="今日のタスクを追加..." class="flex-1 px-3.5 py-2 rounded-xl text-sm bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
-          <button type="submit" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold transition">
-            追加
-          </button>
-        </form>
-        <ul id="taskList" class="space-y-2 max-h-60 overflow-y-auto pr-1"></ul>
-      </section>
+      <!-- 集中タイマー（日替わり自然背景付き） -->
+      <div id="timerCard" class="timer-bg-layer relative overflow-hidden rounded-2xl border border-slate-200 dark:border-slate-800 bg-gradient-to-br from-slate-900 via-indigo-950 to-slate-900 text-white p-5 sm:p-6 shadow-md min-h-[270px] flex flex-col justify-between">
+        <div class="absolute inset-0 bg-slate-950/55 pointer-events-none"></div>
 
-      <!-- 最近の学習ログ -->
-      <section class="bg-white dark:bg-slate-900 rounded-3xl p-5 border border-slate-200 dark:border-slate-800 shadow-sm flex-1">
-        <div class="flex items-center justify-between mb-3">
-          <h2 class="text-base font-bold">最近の学習ログ</h2>
-          <span id="logCountBadge" class="text-xs text-slate-500 dark:text-slate-400">0件</span>
+        <!-- 上部コントロール -->
+        <div class="relative z-10 flex flex-wrap items-center justify-between gap-2">
+          <div class="inline-flex rounded-xl bg-white/15 backdrop-blur-sm p-1">
+            <button type="button" id="modeFocusBtn" onclick="setTimerMode('focus')" class="px-3 py-1 rounded-lg bg-white text-slate-900 text-xs sm:text-sm font-semibold">集中 (25分)</button>
+            <button type="button" id="modeBreakBtn" onclick="setTimerMode('break')" class="px-3 py-1 rounded-lg text-white/85 hover:text-white text-xs sm:text-sm font-medium">休憩 (5分)</button>
+          </div>
+          <div class="flex items-center gap-2">
+            <select id="timerSubjectSelect" class="rounded-lg bg-white/15 backdrop-blur-sm border border-white/25 px-2.5 py-1.5 text-xs sm:text-sm text-white focus:outline-none">
+            </select>
+            <button type="button" id="zenModeBtn" onclick="toggleZenMode()" title="集中モード（周辺を薄くする）" class="px-2.5 py-1.5 rounded-lg bg-white/15 hover:bg-white/25 border border-white/20 text-xs sm:text-sm">🧘 集中</button>
+            <button type="button" onclick="toggleTimerSettings()" title="タイマー設定" class="px-2.5 py-1.5 rounded-lg bg-white/15 hover:bg-white/25 border border-white/20 text-xs sm:text-sm">⚙️</button>
+          </div>
         </div>
-        <ul id="logList" class="space-y-2.5 max-h-[380px] overflow-y-auto pr-1"></ul>
-      </section>
-    </div>
+
+        <!-- タイマー時間設定パネル -->
+        <div id="timerSettingsPanel" class="hidden relative z-10 mt-2 rounded-xl bg-slate-900/85 backdrop-blur border border-white/15 p-3 flex flex-wrap items-center justify-center gap-3 text-xs sm:text-sm">
+          <label class="flex items-center gap-1.5">
+            <span>集中（分）</span>
+            <input id="focusMinInput" type="number" min="1" max="180" value="25" class="w-16 rounded-md bg-slate-800 border border-white/20 px-2 py-1 text-center text-white" />
+          </label>
+          <label class="flex items-center gap-1.5">
+            <span>休憩（分）</span>
+            <input id="breakMinInput" type="number" min="1" max="60" value="5" class="w-16 rounded-md bg-slate-800 border border-white/20 px-2 py-1 text-center text-white" />
+          </label>
+          <button type="button" onclick="applyTimerSettings()" class="px-3 py-1 rounded-lg bg-indigo-500 hover:bg-indigo-400 text-white font-medium">適用</button>
+        </div>
+
+        <!-- 中央タイマー表示 -->
+        <div class="relative z-10 text-center py-3 sm:py-5">
+          <div id="timerDisplay" class="text-6xl sm:text-7xl md:text-8xl font-mono font-bold tracking-tight tabular-nums drop-shadow">25:00</div>
+          <div class="mt-4 flex flex-wrap items-center justify-center gap-2.5">
+            <button type="button" id="timerToggleBtn" onclick="toggleTimer()" class="px-7 py-2.5 rounded-xl bg-indigo-500 hover:bg-indigo-400 text-white text-sm sm:text-base font-semibold shadow-lg transition">スタート</button>
+            <button type="button" onclick="resetTimer()" class="px-4 py-2.5 rounded-xl bg-white/15 hover:bg-white/25 text-white text-sm font-medium backdrop-blur-sm transition">リセット</button>
+            <button type="button" onclick="saveCurrentTimerSession()" class="px-4 py-2.5 rounded-xl bg-emerald-500/90 hover:bg-emerald-500 text-white text-sm font-medium shadow transition">記録する</button>
+          </div>
+          <!-- 完了時の自動ログ提案バナー -->
+          <div id="timerCompletePrompt" class="hidden mt-3 inline-flex flex-wrap items-center justify-center gap-2 rounded-xl bg-emerald-600/90 backdrop-blur px-3.5 py-2 text-xs sm:text-sm shadow-lg">
+            <span id="timerCompleteText">集中タイム完了！このセッションを記録しますか？</span>
+            <button type="button" onclick="logCompletedSession()" class="px-3 py-1 rounded-lg bg-white text-emerald-700 font-bold hover:bg-emerald-50">今すぐ記録</button>
+            <button type="button" onclick="dismissCompletePrompt()" class="px-2 py-1 rounded-lg bg-white/20 hover:bg-white/30 text-white">閉じる</button>
+          </div>
+        </div>
+
+        <!-- 下部：撮影スポット＆背景切替 -->
+        <div class="relative z-10 flex flex-wrap items-center justify-between gap-2 text-xs text-white/85">
+          <button type="button" id="locationCaptionBtn" onclick="openLocationModal()" class="inline-flex items-center gap-1 hover:text-white underline underline-offset-2 decoration-white/50">
+            📍 <span id="locationCaption">撮影地を読み込み中...</span>
+          </button>
+          <button type="button" onclick="nextTimerBackground()" class="px-2.5 py-1 rounded-lg bg-white/15 hover:bg-white/25 backdrop-blur-sm text-white transition">写真を変更</button>
+        </div>
+      </div>
+
+      <!-- YouTube 学習プレーヤー（コンパクト） -->
+      <div class="zen-dim rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-3.5 shadow-sm">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+          <h2 class="text-sm font-bold">YouTube 学習プレーヤー</h2>
+          <div class="flex flex-wrap gap-1.5">
+            <input id="ytUrlInput" type="text" placeholder="YouTube URL または ID" class="w-40 sm:w-56 rounded-lg border border-slate-300 dark:border-slate-700 bg-transparent px-2.5 py-1 text-xs" />
+            <button type="button" onclick="loadYouTubeVideo()" class="px-3 py-1 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-medium">再生</button>
+            <button type="button" id="ytFavoriteBtn" onclick="openYouTubeFavoriteModal()" class="px-2.5 py-1 rounded-lg border border-amber-300 dark:border-amber-700 bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 hover:bg-amber-100 dark:hover:bg-amber-900/50 text-xs font-medium" title="現在の動画を保存">☆ お気に入り</button>
+          </div>
+        </div>
+        <div id="ytContainer" class="aspect-video max-h-44 w-full rounded-xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-xs text-slate-500 overflow-hidden">
+          URLを入力して「再生」を押してください
+        </div>
+        <!-- お気に入り動画一覧 -->
+        <div class="mt-3 pt-2.5 border-t border-slate-200 dark:border-slate-800">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+            <div class="flex items-center gap-2">
+              <h3 class="text-xs font-bold text-slate-700 dark:text-slate-200">⭐ お気に入り動画</h3>
+              <span id="ytFavoriteCount" class="text-[11px] text-slate-500 dark:text-slate-400">0件</span>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <select id="ytSortSelect" onchange="renderYouTubeFavorites()" class="rounded-md border border-slate-200 dark:border-slate-700 bg-transparent px-2 py-0.5 text-[11px]">
+                <option value="recent">追加順</option>
+                <option value="plays">よく見る順</option>
+                <option value="subject">教科別</option>
+              </select>
+            </div>
+          </div>
+          <div id="ytFavoriteList" class="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-52 overflow-y-auto pr-0.5"></div>
+        </div>
+      </div>
+
+      <!-- 実績サマリー欄（YouTubeプレーヤーの下） -->
+      <div class="zen-dim rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-3.5 shadow-sm">
+        <div class="flex items-center justify-between gap-2 mb-2.5">
+          <div class="flex items-center gap-2">
+            <h2 class="text-sm font-bold">🏆 実績</h2>
+            <span id="inlineBadgeSummary" class="text-xs font-medium text-amber-600 dark:text-amber-400">解除済み 0 / 14</span>
+          </div>
+          <button type="button" onclick="openBadgeModal()" class="text-xs text-indigo-600 dark:text-indigo-400 hover:underline font-medium">すべて見る →</button>
+        </div>
+        <div id="inlineBadgeList" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2"></div>
+      </div>
+
+      <!-- 学習連続記録（ストリーク）カード -->
+      <div class="zen-dim rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-3.5 shadow-sm">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div class="flex items-center gap-3">
+            <div class="h-11 w-11 rounded-xl bg-orange-100 dark:bg-orange-950/50 flex items-center justify-center text-2xl shrink-0">🔥</div>
+            <div>
+              <p class="text-xs text-slate-500 dark:text-slate-400 font-medium">学習連続記録</p>
+              <p class="text-lg font-bold leading-tight">
+                <span id="currentStreakCount">0</span><span class="text-sm font-semibold ml-0.5">日連続</span>
+                <span id="todayStreakStatus" class="ml-2 inline-block px-2 py-0.5 rounded-full text-[11px] font-medium bg-slate-100 dark:bg-slate-800 text-slate-500">今日は未記録</span>
+              </p>
+              <p id="bestStreakText" class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">最長記録: 0日</p>
+            </div>
+          </div>
+          <div id="streakWeekDots" class="flex items-center gap-1.5"></div>
+        </div>
+      </div>
+
+      <!-- 学習分析グラフ：直近7日間 & 教科別ドーナツ（期間切替付き） -->
+      <div class="zen-dim grid grid-cols-1 md:grid-cols-2 gap-3.5">
+        <div class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-3.5 shadow-sm">
+          <div class="flex items-center justify-between mb-3">
+            <h2 class="text-sm font-bold">直近7日間の学習時間</h2>
+            <span id="weeklyTotalBadge" class="text-xs font-medium text-indigo-600 dark:text-indigo-400">計 0分</span>
+          </div>
+          <div id="weeklyBarChart" class="h-36 flex items-end justify-between gap-1.5 pt-2"></div>
+        </div>
+
+        <div class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-3.5 shadow-sm">
+          <div class="flex flex-wrap items-center justify-between gap-1.5 mb-2">
+            <h2 class="text-sm font-bold">教科別の学習割合</h2>
+            <div class="inline-flex rounded-lg bg-slate-100 dark:bg-slate-800 p-0.5 text-[11px]">
+              <button type="button" data-donut-range="week" onclick="setDonutRange('week')" class="donut-range-btn px-2 py-0.5 rounded-md font-medium">今週</button>
+              <button type="button" data-donut-range="month" onclick="setDonutRange('month')" class="donut-range-btn px-2 py-0.5 rounded-md font-medium">今月</button>
+              <button type="button" data-donut-range="all" onclick="setDonutRange('all')" class="donut-range-btn px-2 py-0.5 rounded-md bg-white dark:bg-slate-700 shadow-sm font-semibold">全期間</button>
+            </div>
+          </div>
+          <div class="flex items-center gap-3">
+            <svg id="subjectDonutChart" viewBox="0 0 120 120" class="w-28 h-28 shrink-0"></svg>
+            <ul id="subjectBreakdownList" class="flex-1 space-y-1 text-xs overflow-y-auto max-h-32"></ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 右カラム：今日の時間割・学習タスク・最近の学習ログ -->
+    <aside class="zen-dim lg:col-span-4 space-y-3.5">
+      <!-- 今日の時間割（今の授業ハイライト＆タイマー連携） -->
+      <div class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-3.5 shadow-sm">
+        <div class="flex items-center justify-between gap-2 mb-2">
+          <div class="flex items-center gap-1.5">
+            <h2 class="text-sm font-bold">📅 今日の時間割</h2>
+            <span id="todayDayBadge" class="text-[11px] font-medium px-1.5 py-0.5 rounded bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-300">-</span>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <button type="button" id="ttNotifyToggleBtn" onclick="toggleTimetableNotify()" class="text-[11px] px-2 py-0.5 rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 font-medium" title="時間割の開始時刻に音で通知">🔔 通知ON</button>
+            <button type="button" onclick="openTimetableModal()" class="text-xs text-indigo-600 dark:text-indigo-400 hover:underline font-medium">編集 →</button>
+          </div>
+        </div>
+        <ul id="todayTimetableList" class="space-y-1.5 text-xs"></ul>
+      </div>
+
+      <div class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-3.5 shadow-sm">
+        <h2 class="text-sm font-bold mb-2">学習タスク</h2>
+        <form id="taskForm" onsubmit="addTask(event)" class="flex gap-2 mb-3">
+          <input id="taskInput" type="text" placeholder="今日のタスクを追加..." class="flex-1 rounded-lg border border-slate-300 dark:border-slate-700 bg-transparent px-2.5 py-1.5 text-sm" />
+          <button type="submit" class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium">追加</button>
+        </form>
+        <ul id="taskList" class="space-y-2 text-sm max-h-64 overflow-y-auto"></ul>
+      </div>
+
+      <div class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-3.5 shadow-sm">
+        <div class="flex items-center justify-between mb-2">
+          <h2 class="text-sm font-bold">最近の学習ログ</h2>
+          <button type="button" onclick="openLogModal()" class="text-xs text-indigo-600 dark:text-indigo-400 hover:underline">+ 追加</button>
+        </div>
+        <ul id="logList" class="space-y-2 text-sm max-h-80 overflow-y-auto"></ul>
+      </div>
+    </aside>
   </main>
 
-  <!-- トースト通知 -->
-  <div id="toast" class="fixed bottom-5 right-5 z-50 hidden px-4 py-2.5 rounded-xl bg-slate-900 text-white dark:bg-white dark:text-slate-900 text-sm font-medium shadow-lg"></div>
-
-  <!-- 学習記録モーダル -->
-  <div id="logModal" class="fixed inset-0 z-50 hidden bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4" onclick="if(event.target===this) closeLogModal()">
-    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl w-full max-w-md p-6 shadow-xl">
-      <div class="flex items-center justify-between mb-4">
-        <h3 class="text-lg font-bold">学習を記録</h3>
-        <button onclick="closeLogModal()" class="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800">✕</button>
+  <!-- データ管理・教科・目標設定モーダル -->
+  <div id="dataSettingsModal" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4" onclick="if(event.target===this) closeDataSettingsModal()">
+    <div class="w-full max-w-2xl rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-4 sm:p-5 shadow-xl max-h-[88vh] flex flex-col">
+      <div class="flex items-center justify-between mb-3">
+        <h3 class="text-base font-bold">⚙️ データ管理・カスタマイズ設定</h3>
+        <button type="button" onclick="closeDataSettingsModal()" class="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 text-lg leading-none px-1">✕</button>
       </div>
-      <form id="logForm" class="space-y-4">
+      <div class="flex gap-1.5 border-b border-slate-200 dark:border-slate-800 pb-2 mb-3 text-xs">
+        <button type="button" data-settings-tab="backup" onclick="switchSettingsTab('backup')" class="settings-tab-btn px-3 py-1.5 rounded-lg bg-indigo-600 text-white font-medium">バックアップ</button>
+        <button type="button" data-settings-tab="subjects" onclick="switchSettingsTab('subjects')" class="settings-tab-btn px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 font-medium">教科カスタマイズ</button>
+        <button type="button" data-settings-tab="goals" onclick="switchSettingsTab('goals')" class="settings-tab-btn px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 font-medium">目標・試験日</button>
+      </div>
+
+      <div class="overflow-y-auto flex-1 space-y-4 text-sm">
+        <!-- タブ1：バックアップ -->
+        <div id="settingsTab-backup" class="space-y-3">
+          <div class="rounded-xl border border-slate-200 dark:border-slate-800 p-3.5 bg-slate-50/60 dark:bg-slate-800/40">
+            <h4 class="font-bold text-sm mb-1">JSON 全データバックアップ / 復元</h4>
+            <p class="text-xs text-slate-500 dark:text-slate-400 mb-3">学習ログ・タスク・教科・時間割・YouTubeお気に入り・目標・バッジを1つのファイルで保存・復元します。</p>
+            <div class="flex flex-wrap gap-2">
+              <button type="button" onclick="exportAllDataJson()" class="px-3.5 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-medium">JSONをダウンロード</button>
+              <label class="px-3.5 py-2 rounded-lg border border-slate-300 dark:border-slate-600 hover:bg-slate-100 dark:hover:bg-slate-800 text-xs font-medium cursor-pointer">
+                JSONから復元
+                <input type="file" accept="application/json,.json" class="hidden" onchange="importAllDataJson(event)" />
+              </label>
+            </div>
+          </div>
+          <div class="rounded-xl border border-slate-200 dark:border-slate-800 p-3.5 bg-slate-50/60 dark:bg-slate-800/40">
+            <h4 class="font-bold text-sm mb-1">CSV エクスポート（Excel / スプレッドシート）</h4>
+            <p class="text-xs text-slate-500 dark:text-slate-400 mb-3">学習ログを UTF-8（BOM付き）のCSVファイルとして出力します。</p>
+            <button type="button" onclick="exportLogsCsv()" class="px-3.5 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-medium">学習ログをCSV出力</button>
+          </div>
+        </div>
+
+        <!-- タブ2：教科カスタマイズ -->
+        <div id="settingsTab-subjects" class="hidden space-y-3">
+          <form onsubmit="addCustomSubject(event)" class="flex flex-wrap gap-2 items-center">
+            <input id="newSubjectName" type="text" placeholder="新しい教科名（例：情報、英単語）" class="flex-1 min-w-[160px] rounded-lg border border-slate-300 dark:border-slate-700 bg-transparent px-3 py-1.5 text-sm" />
+            <input id="newSubjectColor" type="color" value="#6366f1" class="h-9 w-12 rounded-lg border border-slate-300 dark:border-slate-700 bg-transparent p-0.5 cursor-pointer" title="教科のテーマカラー" />
+            <button type="submit" class="px-3.5 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-medium">追加</button>
+          </form>
+          <ul id="customSubjectList" class="space-y-1.5"></ul>
+        </div>
+
+        <!-- タブ3：目標・試験日 -->
+        <div id="settingsTab-goals" class="hidden space-y-3">
+          <form onsubmit="saveGoalsSettings(event)" class="space-y-3">
+            <div>
+              <label class="block text-xs font-medium mb-1">1日の目標学習時間（分）</label>
+              <input id="goalDailyMinutesInput" type="number" min="10" max="1440" value="120" class="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-transparent px-3 py-2 text-sm" />
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-medium mb-1">目標・試験の名前</label>
+                <input id="goalExamNameInput" type="text" placeholder="例：共通テスト・基本情報技術者" class="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-transparent px-3 py-2 text-sm" />
+              </div>
+              <div>
+                <label class="block text-xs font-medium mb-1">目標試験日</label>
+                <input id="goalExamDateInput" type="date" class="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-transparent px-3 py-2 text-sm" />
+              </div>
+            </div>
+            <div class="flex justify-end gap-2 pt-2">
+              <button type="button" onclick="clearExamGoal()" class="px-3 py-1.5 rounded-lg text-xs text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40">試験日をクリア</button>
+              <button type="submit" class="px-4 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-medium">目標を保存</button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- YouTube お気に入り編集・追加モーダル -->
+  <div id="ytFavModal" class="hidden fixed inset-0 z-[60] bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4" onclick="if(event.target===this) closeYouTubeFavoriteModal()">
+    <div class="w-full max-w-md rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 shadow-xl">
+      <div class="flex items-center justify-between mb-3">
+        <h3 id="ytFavModalTitle" class="text-sm font-bold">⭐ お気に入り動画を保存</h3>
+        <button type="button" onclick="closeYouTubeFavoriteModal()" class="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200">✕</button>
+      </div>
+      <form onsubmit="saveYouTubeFavoriteModal(event)" class="space-y-3 text-sm">
         <div>
-          <label class="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">教科</label>
-          <select id="logSubject" class="w-full px-3 py-2 rounded-xl text-sm bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
-            <option value="数学">数学</option>
-            <option value="英語">英語</option>
-            <option value="国語">国語</option>
-            <option value="理科">理科</option>
-            <option value="社会">社会</option>
-            <option value="プログラミング">プログラミング</option>
-            <option value="資格勉強">資格勉強</option>
-            <option value="その他">その他</option>
-          </select>
+          <label class="block text-xs font-medium mb-1">表示タイトル</label>
+          <input id="ytFavTitleInput" type="text" required placeholder="例：英語リスニング集中30分" class="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-transparent px-3 py-2" />
+        </div>
+        <div>
+          <label class="block text-xs font-medium mb-1">教科タグ</label>
+          <select id="ytFavSubjectInput" class="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-transparent px-3 py-2"></select>
+        </div>
+        <div>
+          <label class="block text-xs font-medium mb-1">メモ（任意）</label>
+          <input id="ytFavNoteInput" type="text" placeholder="例：毎朝聞く・復習用" class="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-transparent px-3 py-2" />
+        </div>
+        <div class="flex items-center justify-between pt-2">
+          <button type="button" id="ytFavDeleteBtn" onclick="deleteYouTubeFavoriteFromModal()" class="hidden px-3 py-1.5 rounded-lg text-xs text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40">削除</button>
+          <div class="flex gap-2 ml-auto">
+            <button type="button" onclick="closeYouTubeFavoriteModal()" class="px-3.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 text-xs">キャンセル</button>
+            <button type="submit" class="px-4 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-medium">保存</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 週間時間割モーダル -->
+  <div id="timetableModal" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4" onclick="if(event.target===this) closeTimetableModal()">
+    <div class="w-full max-w-5xl rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-4 sm:p-5 shadow-xl max-h-[90vh] flex flex-col">
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+        <div>
+          <h3 class="text-base font-bold">📅 週間時間割</h3>
+          <p class="text-xs text-slate-500 dark:text-slate-400">マスをクリックして教科名・メモを編集できます（自動保存）</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <button type="button" id="ttSundayToggleBtn" onclick="toggleTimetableSunday()" class="px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-xs font-medium">日曜を表示: OFF</button>
+          <button type="button" onclick="addTimetablePeriod()" class="px-2.5 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-medium">+ 時限を追加</button>
+          <button type="button" onclick="removeLastTimetablePeriod()" class="px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-xs font-medium">最終行を削除</button>
+          <button type="button" onclick="closeTimetableModal()" class="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 text-lg leading-none px-1">✕</button>
+        </div>
+      </div>
+
+      <div class="overflow-auto flex-1 rounded-xl border border-slate-200 dark:border-slate-800">
+        <table class="w-full min-w-[720px] border-collapse text-xs">
+          <thead id="timetableGridHead" class="bg-slate-100 dark:bg-slate-800/80 sticky top-0 z-10"></thead>
+          <tbody id="timetableGridBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- 時間割セル編集モーダル -->
+  <div id="timetableCellModal" class="hidden fixed inset-0 z-[60] bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4" onclick="if(event.target===this) closeTimetableCellModal()">
+    <div class="w-full max-w-sm rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 shadow-xl">
+      <div class="flex items-center justify-between mb-3">
+        <h3 id="ttCellModalTitle" class="text-sm font-bold">時間割を編集</h3>
+        <button type="button" onclick="closeTimetableCellModal()" class="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200">✕</button>
+      </div>
+      <form onsubmit="saveTimetableCell(event)" class="space-y-3 text-sm">
+        <div>
+          <label class="block text-xs font-medium mb-1">教科・科目名</label>
+          <input id="ttCellSubjectInput" list="ttSubjectSuggestions" type="text" placeholder="例：数学Ⅰ・英語コミュニケーション" class="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-transparent px-3 py-2" />
+          <datalist id="ttSubjectSuggestions"></datalist>
+        </div>
+        <div>
+          <label class="block text-xs font-medium mb-1">教室・メモ（任意）</label>
+          <input id="ttCellNoteInput" type="text" placeholder="例：301教室 / 課題提出あり" class="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-transparent px-3 py-2" />
+        </div>
+        <div class="flex items-center justify-between pt-2">
+          <button type="button" onclick="clearTimetableCell()" class="px-3 py-1.5 rounded-lg text-xs text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40">クリア</button>
+          <div class="flex gap-2">
+            <button type="button" onclick="closeTimetableCellModal()" class="px-3.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 text-xs">キャンセル</button>
+            <button type="submit" class="px-4 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-medium">保存</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 手動学習記録モーダル -->
+  <div id="logModal" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4" onclick="if(event.target===this) closeLogModal()">
+    <div class="w-full max-w-md rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 shadow-xl">
+      <div class="flex items-center justify-between mb-3">
+        <h3 class="text-base font-bold">学習を記録</h3>
+        <button type="button" onclick="closeLogModal()" class="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200">✕</button>
+      </div>
+      <form onsubmit="submitManualLog(event)" class="space-y-3 text-sm">
+        <div>
+          <label class="block text-xs font-medium mb-1">教科</label>
+          <select id="logSubjectInput" class="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-transparent px-3 py-2"></select>
         </div>
         <div class="grid grid-cols-2 gap-3">
           <div>
-            <label class="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">学習時間 (分)</label>
-            <input id="logMinutes" type="number" min="1" max="1440" value="30" required class="w-full px-3 py-2 rounded-xl text-sm bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700" />
+            <label class="block text-xs font-medium mb-1">学習時間（分）</label>
+            <input id="logMinutesInput" type="number" min="1" max="600" value="25" required class="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-transparent px-3 py-2" />
           </div>
           <div>
-            <label class="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">日付</label>
-            <input id="logDate" type="date" required class="w-full px-3 py-2 rounded-xl text-sm bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700" />
+            <label class="block text-xs font-medium mb-1">日付</label>
+            <input id="logDateInput" type="date" required class="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-transparent px-3 py-2" />
           </div>
         </div>
         <div>
-          <label class="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">メモ</label>
-          <textarea id="logMemo" rows="2" placeholder="学習内容や振り返り..." class="w-full px-3 py-2 rounded-xl text-sm bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700"></textarea>
+          <label class="block text-xs font-medium mb-1">メモ（任意）</label>
+          <input id="logMemoInput" type="text" placeholder="例：問題集 p.12-18" class="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-transparent px-3 py-2" />
         </div>
         <div class="flex justify-end gap-2 pt-2">
-          <button type="button" onclick="closeLogModal()" class="px-4 py-2 rounded-xl text-sm bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700">キャンセル</button>
-          <button type="submit" class="px-5 py-2 rounded-xl text-sm font-semibold bg-indigo-600 hover:bg-indigo-700 text-white">保存</button>
+          <button type="button" onclick="closeLogModal()" class="px-4 py-2 rounded-lg border border-slate-300 dark:border-slate-700">キャンセル</button>
+          <button type="submit" class="px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white font-medium">保存</button>
         </div>
       </form>
     </div>
   </div>
 
   <!-- 撮影スポット詳細モーダル -->
-  <div id="locationModal" class="fixed inset-0 z-50 hidden bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4" onclick="if(event.target===this) closeLocationModal()">
-    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl w-full max-w-md p-6 shadow-xl">
-      <div class="flex items-center justify-between mb-3">
-        <h3 id="locModalTitle" class="text-lg font-bold">スポット名</h3>
-        <button onclick="closeLocationModal()" class="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800">✕</button>
+  <div id="locationModal" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4" onclick="if(event.target===this) closeLocationModal()">
+    <div class="w-full max-w-md rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 shadow-xl">
+      <div class="flex items-center justify-between mb-2">
+        <h3 id="locModalTitle" class="text-base font-bold">撮影スポット</h3>
+        <button type="button" onclick="closeLocationModal()" class="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200">✕</button>
       </div>
-      <p id="locModalCountry" class="text-xs font-semibold text-indigo-600 dark:text-indigo-400 mb-3"></p>
-      <p id="locModalDesc" class="text-sm text-slate-600 dark:text-slate-300 leading-relaxed mb-5"></p>
+      <p id="locModalRegion" class="text-xs text-indigo-600 dark:text-indigo-400 font-medium mb-2"></p>
+      <p id="locModalDesc" class="text-sm text-slate-600 dark:text-slate-300 leading-relaxed mb-4"></p>
       <div class="flex justify-end gap-2">
-        <a id="locModalMapLink" href="#" target="_blank" rel="noopener noreferrer" class="px-4 py-2 rounded-xl text-sm font-semibold bg-indigo-600 hover:bg-indigo-700 text-white">
-          Googleマップで開く
-        </a>
-        <button onclick="closeLocationModal()" class="px-4 py-2 rounded-xl text-sm bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700">閉じる</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- PCアプリ化ガイドモーダル -->
-  <div id="pwaModal" class="fixed inset-0 z-50 hidden bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4" onclick="if(event.target===this) closePwaModal()">
-    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl w-full max-w-md p-6 shadow-xl">
-      <div class="flex items-center justify-between mb-3">
-        <h3 class="text-lg font-bold">PCアプリとして使う方法</h3>
-        <button onclick="closePwaModal()" class="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800">✕</button>
-      </div>
-      <ol class="text-sm text-slate-600 dark:text-slate-300 space-y-2.5 list-decimal list-inside mb-5">
-        <li>Chrome または Edge でこのファイルを開きます。</li>
-        <li>アドレスバー右端の「インストール」アイコン、またはメニュー「アプリとしてインストール」を選択します。</li>
-        <li>デスクトップやタスクバーから独立ウィンドウで起動できます。</li>
-      </ol>
-      <div class="flex justify-end">
-        <button onclick="closePwaModal()" class="px-4 py-2 rounded-xl text-sm bg-indigo-600 text-white font-semibold">閉じる</button>
+        <a id="locModalMapLink" href="#" target="_blank" rel="noopener noreferrer" class="px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium">Googleマップで開く</a>
+        <button type="button" onclick="closeLocationModal()" class="px-4 py-2 rounded-lg border border-slate-300 dark:border-slate-700 text-sm">閉じる</button>
       </div>
     </div>
   </div>
 
   <!-- AI勉強アシスタントモーダル -->
-  <div id="aiModal" class="fixed inset-0 z-50 hidden bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4" onclick="if(event.target===this) closeAiModal()">
-    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl w-full max-w-lg h-[520px] flex flex-col shadow-xl overflow-hidden">
-      <div class="px-5 py-3.5 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
-        <h3 class="text-base font-bold">AI勉強アシスタント</h3>
+  <div id="aiModal" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4" onclick="if(event.target===this) closeAiModal()">
+    <div class="w-full max-w-lg rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-4 shadow-xl flex flex-col max-h-[80vh]">
+      <div class="flex items-center justify-between mb-2">
+        <h3 class="text-base font-bold">AI 勉強アシスタント</h3>
         <div class="flex items-center gap-2">
-          <button onclick="clearAiChat()" class="text-xs px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700">履歴クリア</button>
-          <button onclick="closeAiModal()" class="p-1 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800">✕</button>
+          <button type="button" onclick="clearAiChat()" class="text-xs text-slate-500 hover:text-rose-500">履歴クリア</button>
+          <button type="button" onclick="closeAiModal()" class="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200">✕</button>
         </div>
       </div>
-      <div id="aiChatMessages" class="flex-1 p-4 overflow-y-auto space-y-3 text-sm">
-        <div class="bg-slate-100 dark:bg-slate-800 rounded-2xl p-3 max-w-[85%]">
-          こんにちは！勉強でわからない問題や学習計画の相談があれば、お気軽にどうぞ。
-        </div>
-      </div>
-      <div class="p-3 border-t border-slate-200 dark:border-slate-800 flex gap-2">
-        <textarea id="aiInput" rows="1" placeholder="質問を入力 (Enterで送信)..." class="flex-1 px-3 py-2 rounded-xl text-sm bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 resize-none focus:outline-none focus:ring-2 focus:ring-indigo-500"></textarea>
-        <button onclick="sendAiMessage()" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold">送信</button>
+      <div id="aiChatLog" class="flex-1 overflow-y-auto space-y-2 p-2 rounded-xl bg-slate-50 dark:bg-slate-950/60 border border-slate-200 dark:border-slate-800 text-sm min-h-[180px]"></div>
+      <div class="mt-2.5 flex gap-2">
+        <textarea id="aiInput" rows="2" placeholder="勉強の質問を入力 (Enterで送信 / Shift+Enterで改行)" onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();sendAiMessage();}" class="flex-1 rounded-xl border border-slate-300 dark:border-slate-700 bg-transparent px-3 py-2 text-sm resize-none"></textarea>
+        <button type="button" onclick="sendAiMessage()" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium self-end">送信</button>
       </div>
     </div>
   </div>
 
+  <!-- PCアプリ化ガイドモーダル -->
+  <div id="pwaModal" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4" onclick="if(event.target===this) closePwaModal()">
+    <div class="w-full max-w-md rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 shadow-xl text-sm space-y-3">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-bold">PCアプリとして使う</h3>
+        <button type="button" onclick="closePwaModal()" class="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200">✕</button>
+      </div>
+      <p class="text-slate-600 dark:text-slate-300">Chrome / Edge のアドレスバー右端にある「インストール」アイコンをクリックすると、独立したウィンドウで起動できます。</p>
+      <p class="text-slate-600 dark:text-slate-300">また、このファイルを <code>study_tracker.html</code> として保存すれば、ダブルクリックでいつでもローカル起動できます。</p>
+      <div class="flex justify-end">
+        <button type="button" onclick="closePwaModal()" class="px-4 py-2 rounded-lg bg-indigo-600 text-white font-medium">閉じる</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- バッジ図鑑・実績モーダル -->
+  <div id="badgeModal" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4" onclick="if(event.target===this) closeBadgeModal()">
+    <div class="w-full max-w-2xl rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 shadow-xl max-h-[85vh] flex flex-col">
+      <div class="flex items-center justify-between gap-2 mb-3">
+        <div>
+          <h3 class="text-base font-bold">🏆 バッジ図鑑・実績</h3>
+          <p id="badgeSummaryText" class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">解除済み 0 / 0</p>
+        </div>
+        <button type="button" onclick="closeBadgeModal()" class="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200">✕</button>
+      </div>
+      <div class="flex flex-wrap gap-1.5 mb-3">
+        <button type="button" data-badge-cat="all" onclick="setBadgeFilter('all')" class="badge-filter-btn px-2.5 py-1 rounded-lg bg-indigo-600 text-white text-xs font-medium">すべて</button>
+        <button type="button" data-badge-cat="time" onclick="setBadgeFilter('time')" class="badge-filter-btn px-2.5 py-1 rounded-lg border border-slate-200 dark:border-slate-700 text-xs font-medium">累計時間</button>
+        <button type="button" data-badge-cat="logs" onclick="setBadgeFilter('logs')" class="badge-filter-btn px-2.5 py-1 rounded-lg border border-slate-200 dark:border-slate-700 text-xs font-medium">記録回数</button>
+        <button type="button" data-badge-cat="tasks" onclick="setBadgeFilter('tasks')" class="badge-filter-btn px-2.5 py-1 rounded-lg border border-slate-200 dark:border-slate-700 text-xs font-medium">タスク</button>
+        <button type="button" data-badge-cat="streak" onclick="setBadgeFilter('streak')" class="badge-filter-btn px-2.5 py-1 rounded-lg border border-slate-200 dark:border-slate-700 text-xs font-medium">連続記録</button>
+      </div>
+      <div id="badgeGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 overflow-y-auto pr-1"></div>
+    </div>
+  </div>
+
+  <!-- トースト通知 -->
+  <div id="toast" class="fixed bottom-4 right-4 z-50 opacity-0 pointer-events-none translate-y-2 px-4 py-2.5 rounded-xl bg-slate-900 text-white text-sm shadow-lg"></div>
+
   <script>
-    // =========================================================
-    // 定数・データ
-    // =========================================================
-    const SUBJECT_COLORS = {
+    // --- 定数・デフォルト ---
+    const DEFAULT_SUBJECT_COLORS = {
       '数学': '#3b82f6',
       '英語': '#ef4444',
       '国語': '#f97316',
       '理科': '#10b981',
       '社会': '#8b5cf6',
       'プログラミング': '#06b6d4',
-      '資格勉強': '#ec4899',
-      'その他': '#64748b'
+      '資格勉強': '#ec4899'
     };
+    const FALLBACK_COLORS = ['#3b82f6', '#ef4444', '#f97316', '#10b981', '#8b5cf6', '#06b6d4', '#ec4899', '#6366f1', '#14b8a6'];
 
     const NATURE_BACKGROUNDS = [
       {
-        name: 'Yosemite Valley',
-        country: 'アメリカ・カリフォルニア州',
+        title: 'ヨセミテ渓谷',
+        region: 'アメリカ・カリフォルニア州',
+        desc: '花崗岩の巨大な断崖と滝、森が織りなす世界遺産。朝夕の光が岩肌を染める絶景です。',
         url: 'https://images.unsplash.com/photo-1426604966848-d7adac402bff?auto=format&fit=crop&w=1400&q=80',
-        desc: '花崗岩の絶壁と深い森が広がるヨセミテ渓谷。朝の静かな空気と雄大な景色が集中力を引き出してくれます。'
+        mapUrl: 'https://www.google.com/maps/search/?api=1&query=Yosemite+Valley+California'
       },
       {
-        name: 'Dolomites',
-        country: 'イタリア北部',
-        url: 'https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?auto=format&fit=crop&w=1400&q=80',
-        desc: '切り立った山容が特徴の世界自然遺産ドロミーティ。澄んだ高山の大気を感じながら学習できます。'
+        title: 'ドロミーティ山脈',
+        region: 'イタリア北部',
+        desc: 'ギザギザとした石灰岩の峰々と緑の牧草地が美しいアルプスの名峰群です。',
+        url: 'https://images.unsplash.com/photo-1506744038136-46273834b3fb?auto=format&fit=crop&w=1400&q=80',
+        mapUrl: 'https://www.google.com/maps/search/?api=1&query=Dolomites+Italy'
       },
       {
-        name: 'Emerald Forest',
-        country: 'カナダ・ブリティッシュコロンビア州',
-        url: 'https://images.unsplash.com/photo-1441974231531-c6227db76b6e?auto=format&fit=crop&w=1400&q=80',
-        desc: '木漏れ日が差し込む静かなカナダの森林。雨音や焚き火の環境音と相性抜群です。'
-      },
-      {
-        name: 'Skógafoss Waterfall',
-        country: 'アイスランド南部',
-        url: 'https://images.unsplash.com/photo-1470071459604-3b5ec3a7fe05?auto=format&fit=crop&w=1400&q=80',
-        desc: '霧と緑に包まれたアイスランドの絶景。落ち着いた自然の色彩が目の疲れを和らげます。'
-      },
-      {
-        name: 'Banff National Park',
-        country: 'カナダ・アルバータ州',
+        title: 'バンフ国立公園（モレーン湖）',
+        region: 'カナダ・アルバータ州',
+        desc: '氷河が削ったターコイズブルーの湖面に、カナディアン・ロッキーの山々が映り込みます。',
         url: 'https://images.unsplash.com/photo-1501785888041-af3ef285b470?auto=format&fit=crop&w=1400&q=80',
-        desc: 'エメラルド色の湖とロッキー山脈が織りなす静謐な風景。長時間の勉強に最適です。'
+        mapUrl: 'https://www.google.com/maps/search/?api=1&query=Moraine+Lake+Banff+Canada'
+      },
+      {
+        title: 'スコゥガフォスの滝',
+        region: 'アイスランド南部',
+        desc: '落差約60mの豪快な滝。晴れた日には水しぶきに鮮やかな虹がかかります。',
+        url: 'https://images.unsplash.com/photo-1470071459604-3b5ec3a7fe05?auto=format&fit=crop&w=1400&q=80',
+        mapUrl: 'https://www.google.com/maps/search/?api=1&query=Skogafoss+Iceland'
+      },
+      {
+        title: 'ロフォーテン諸島',
+        region: 'ノルウェー北部',
+        desc: '北極圏に位置し、海に突き出た急峻な山々と静かなフィヨルドが広がります。',
+        url: 'https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?auto=format&fit=crop&w=1400&q=80',
+        mapUrl: 'https://www.google.com/maps/search/?api=1&query=Lofoten+Islands+Norway'
       }
     ];
 
-    // 状態変数
-    let tasks = JSON.parse(localStorage.getItem('studyflow_tasks') || '[]');
-    let logs = JSON.parse(localStorage.getItem('studyflow_logs') || '[]');
-    let timerConfig = JSON.parse(localStorage.getItem('studyflow_timer_config') || '{"focus":25,"break":5}');
-    let timerMode = 'focus';
-    let remainingSeconds = timerConfig.focus * 60;
-    let timerEndTimestamp = null;
+    // --- 状態 ---
+    let subjects = JSON.parse(localStorage.getItem('sf_subjects') || '["数学","英語","国語","理科","社会","プログラミング","資格勉強"]');
+    let subjectColors = JSON.parse(localStorage.getItem('sf_subject_colors') || 'null') || { ...DEFAULT_SUBJECT_COLORS };
+    let logs = JSON.parse(localStorage.getItem('sf_logs') || '[]');
+    let tasks = JSON.parse(localStorage.getItem('sf_tasks') || '[]');
+    let goals = JSON.parse(localStorage.getItem('sf_goals') || 'null') || { dailyMinutes: 120, examName: '', examDate: '' };
+
+    // タイマー（endAt 永続化）
+    let focusMinutes = Number(localStorage.getItem('sf_focus_min') || 25);
+    let breakMinutes = Number(localStorage.getItem('sf_break_min') || 5);
+    let timerMode = localStorage.getItem('sf_timer_mode') || 'focus';
+    let remainingSeconds = Number(localStorage.getItem('sf_timer_remaining') || (timerMode === 'focus' ? focusMinutes : breakMinutes) * 60);
+    let timerEndAt = Number(localStorage.getItem('sf_timer_end_at') || 0);
     let timerInterval = null;
-    let isTimerRunning = false;
     let currentBgIndex = 0;
-    let ytHistory = JSON.parse(localStorage.getItem('studyflow_yt_history') || '[]');
-    let ytFavorites = JSON.parse(localStorage.getItem('studyflow_yt_favorites') || '[]');
-    let currentYoutubeItem = null;
-    const TIMER_STATE_KEY = 'studyflow_timer_state';
+    let completedSessionMinutes = 0;
+    let donutRange = 'all';
 
-    // 初期化
-    // =========================================================
-    document.addEventListener('DOMContentLoaded', () => {
-      // ダークモード復元
-      if (localStorage.getItem('studyflow_dark') === '1') {
-        document.documentElement.classList.add('dark');
-      }
+    // 時間割 State（日曜対応）
+    const TT_ALL_DAYS = [
+      { idx: 0, label: '月' },
+      { idx: 1, label: '火' },
+      { idx: 2, label: '水' },
+      { idx: 3, label: '木' },
+      { idx: 4, label: '金' },
+      { idx: 5, label: '土' },
+      { idx: 6, label: '日' }
+    ];
+    const DEFAULT_TIMETABLE = {
+      times: ['08:50-09:40', '09:50-10:40', '10:50-11:40', '11:50-12:40', '13:30-14:20', '14:30-15:20'],
+      cells: {}
+    };
+    let timetable = JSON.parse(localStorage.getItem('sf_timetable') || 'null') || DEFAULT_TIMETABLE;
+    let showTimetableSunday = localStorage.getItem('sf_tt_sunday') === '1';
+    let editingTimetableCell = null;
+    let ttNotifyEnabled = localStorage.getItem('sf_tt_notify') !== '0';
+    let notifiedTimetableKeys = new Set();
 
-      // 日付デフォルト
-      document.getElementById('logDate').value = new Date().toISOString().split('T')[0];
+    // バッジ・実績 State
+    let unlockedBadgeIds = JSON.parse(localStorage.getItem('sf_unlocked_badges') || '[]');
+    let currentBadgeFilter = 'all';
 
-      // タイマー設定反映
-      document.getElementById('focusLabelMin').textContent = timerConfig.focus;
-      document.getElementById('breakLabelMin').textContent = timerConfig.break;
-      document.getElementById('inputFocusMin').value = timerConfig.focus;
-      document.getElementById('inputBreakMin').value = timerConfig.break;
-      restoreTimerState();
-      updateTimerDisplay();
+    const BADGE_DEFINITIONS = [
+      { id: 'first_log', cat: 'logs', icon: '🌱', title: 'はじめの一歩', desc: '最初の学習ログを記録する', target: 1, metric: 'logs' },
+      { id: 'logs_5', cat: 'logs', icon: '📝', title: '記録の習慣', desc: '学習ログを5件記録する', target: 5, metric: 'logs' },
+      { id: 'logs_20', cat: 'logs', icon: '📚', title: 'コツコツ継続', desc: '学習ログを20件記録する', target: 20, metric: 'logs' },
+      { id: 'logs_50', cat: 'logs', icon: '🔥', title: '記録マスター', desc: '学習ログを50件記録する', target: 50, metric: 'logs' },
+      { id: 'time_60', cat: 'time', icon: '⏱️', title: '1時間突破', desc: '累計学習時間が60分に到達', target: 60, metric: 'minutes' },
+      { id: 'time_300', cat: 'time', icon: '⏳', title: '5時間達成', desc: '累計学習時間が300分に到達', target: 300, metric: 'minutes' },
+      { id: 'time_600', cat: 'time', icon: '🎯', title: '10時間の努力', desc: '累計学習時間が600分に到達', target: 600, metric: 'minutes' },
+      { id: 'time_1800', cat: 'time', icon: '🏅', title: '30時間チャレンジャー', desc: '累計学習時間が1,800分に到達', target: 1800, metric: 'minutes' },
+      { id: 'time_6000', cat: 'time', icon: '👑', title: '100時間の頂点', desc: '累計学習時間が6,000分に到達', target: 6000, metric: 'minutes' },
+      { id: 'task_1', cat: 'tasks', icon: '✅', title: 'タスク初完了', desc: 'タスクを1つ完了する', target: 1, metric: 'tasksDone' },
+      { id: 'task_10', cat: 'tasks', icon: '🚀', title: '実行力アップ', desc: 'タスクを10個完了する', target: 10, metric: 'tasksDone' },
+      { id: 'streak_3', cat: 'streak', icon: '✨', title: '3日連続', desc: '3日連続で学習を記録する', target: 3, metric: 'streak' },
+      { id: 'streak_7', cat: 'streak', icon: '🌟', title: '1週間連続', desc: '7日連続で学習を記録する', target: 7, metric: 'streak' },
+      { id: 'streak_30', cat: 'streak', icon: '🏆', title: '30日連続達成', desc: '30日連続で学習を記録する', target: 30, metric: 'streak' }
+    ];
 
-      // 日替わり背景初期化
-      initDailyBackground();
+    // YouTube State
+    let ytFavorites = JSON.parse(localStorage.getItem('sf_yt_favorites') || '[]');
+    let currentYtVideoId = '';
+    let currentYtTitle = '';
+    let editingYtFavId = null;
 
-      // タスク・ログ・グラフ描画
-      renderTasks();
-      renderLogs();
-      renderCharts();
-      renderYoutubeLists();
-
-      // イベント登録
-      document.getElementById('taskForm').addEventListener('submit', addTask);
-      document.getElementById('logForm').addEventListener('submit', addLogFromModal);
-      document.getElementById('aiInput').addEventListener('keydown', (e) => {
-        if (e.key === 'Enter' && !e.shiftKey) {
-          e.preventDefault();
-          sendAiMessage();
-        }
-      });
-
-      // タブ切替・復帰時に正確な残り時間を再計算
-      document.addEventListener('visibilitychange', () => {
-        if (!document.hidden && isTimerRunning) {
-          syncTimerWithClock();
-        }
-      });
-      window.addEventListener('focus', () => {
-        if (isTimerRunning) {
-          syncTimerWithClock();
-        }
-      });
-    });
-
-    // =========================================================
-    // ユーティリティ（ダークモード・トースト）
-    // =========================================================
-    function toggleDarkMode() {
-      const isDark = document.documentElement.classList.toggle('dark');
-      localStorage.setItem('studyflow_dark', isDark ? '1' : '0');
-    }
-
-    let toastTimer = null;
-    function showToast(msg) {
-      const toast = document.getElementById('toast');
-      toast.textContent = msg;
-      toast.classList.remove('hidden');
-      clearTimeout(toastTimer);
-      toastTimer = setTimeout(() => toast.classList.add('hidden'), 2600);
-    }
-
-    // =========================================================
-    // 集中タイマー制御（バックグラウンド・再読込対応）
-    // =========================================================
-    function persistTimerState() {
-      localStorage.setItem(TIMER_STATE_KEY, JSON.stringify({
-        mode: timerMode,
-        remainingSeconds,
-        isRunning: isTimerRunning,
-        endTimestamp: timerEndTimestamp
-      }));
-    }
-
-    function updateDocumentTitle() {
-      const mins = String(Math.floor(remainingSeconds / 60)).padStart(2, '0');
-      const secs = String(remainingSeconds % 60).padStart(2, '0');
-      if (isTimerRunning) {
-        const label = timerMode === 'focus' ? '集中' : '休憩';
-        document.title = `${mins}:${secs} (${label}) - StudyFlow`;
-      } else {
-        document.title = 'StudyFlow - 勉強管理アプリ';
-      }
-    }
-
-    function notifyTimerComplete(title, body) {
-      showToast(body);
-      if ('Notification' in window && Notification.permission === 'granted') {
-        try {
-          new Notification(title, { body });
-        } catch (_) {}
-      }
-    }
-
-    function handleTimerCompleted() {
-      const completedMode = timerMode;
-      pauseTimer({ keepRemaining: false });
-      remainingSeconds = 0;
-      updateTimerDisplay();
-      persistTimerState();
-
-      if (completedMode === 'focus') {
-        saveTimerLog(timerConfig.focus, 'ポモドーロ完了');
-        notifyTimerComplete('StudyFlow - 集中完了', '集中時間が終了しました！お疲れさまでした');
-      } else {
-        notifyTimerComplete('StudyFlow - 休憩終了', '休憩時間が終了しました！次の集中を始めましょう');
-      }
-    }
-
-    function syncTimerWithClock() {
-      if (!isTimerRunning || !timerEndTimestamp) return;
-      const left = Math.max(0, Math.ceil((timerEndTimestamp - Date.now()) / 1000));
-      remainingSeconds = left;
-      updateTimerDisplay();
-      persistTimerState();
-      if (left <= 0) {
-        handleTimerCompleted();
-      }
-    }
-
-    function restoreTimerState() {
-      try {
-        const raw = localStorage.getItem(TIMER_STATE_KEY);
-        if (!raw) return;
-        const saved = JSON.parse(raw);
-        if (!saved) return;
-
-        timerMode = saved.mode === 'break' ? 'break' : 'focus';
-        const focusBtn = document.getElementById('modeFocusBtn');
-        const breakBtn = document.getElementById('modeBreakBtn');
-        if (timerMode === 'focus') {
-          focusBtn.className = 'px-4 py-1.5 rounded-xl text-sm font-semibold bg-white text-slate-900 shadow-sm transition';
-          breakBtn.className = 'px-4 py-1.5 rounded-xl text-sm font-medium text-white/90 hover:text-white transition';
-        } else {
-          breakBtn.className = 'px-4 py-1.5 rounded-xl text-sm font-semibold bg-white text-slate-900 shadow-sm transition';
-          focusBtn.className = 'px-4 py-1.5 rounded-xl text-sm font-medium text-white/90 hover:text-white transition';
-        }
-
-        if (saved.isRunning && saved.endTimestamp) {
-          const left = Math.ceil((saved.endTimestamp - Date.now()) / 1000);
-          if (left > 0) {
-            remainingSeconds = left;
-            timerEndTimestamp = saved.endTimestamp;
-            startTimer({ resumeExistingEnd: true });
-          } else {
-            remainingSeconds = 0;
-            timerEndTimestamp = null;
-            isTimerRunning = false;
-            handleTimerCompleted();
-          }
-        } else if (typeof saved.remainingSeconds === 'number') {
-          remainingSeconds = Math.max(0, saved.remainingSeconds);
-        }
-      } catch (_) {}
-    }
-
-    function updateTimerDisplay() {
-      const mins = String(Math.floor(remainingSeconds / 60)).padStart(2, '0');
-      const secs = String(remainingSeconds % 60).padStart(2, '0');
-      document.getElementById('timerDisplay').textContent = `${mins}:${secs}`;
-      updateDocumentTitle();
-    }
-
-    function setTimerMode(mode) {
-      timerMode = mode;
-      pauseTimer();
-      remainingSeconds = (mode === 'focus' ? timerConfig.focus : timerConfig.break) * 60;
-      timerEndTimestamp = null;
-      updateTimerDisplay();
-      persistTimerState();
-
-      const focusBtn = document.getElementById('modeFocusBtn');
-      const breakBtn = document.getElementById('modeBreakBtn');
-      if (mode === 'focus') {
-        focusBtn.className = 'px-4 py-1.5 rounded-xl text-sm font-semibold bg-white text-slate-900 shadow-sm transition';
-        breakBtn.className = 'px-4 py-1.5 rounded-xl text-sm font-medium text-white/90 hover:text-white transition';
-      } else {
-        breakBtn.className = 'px-4 py-1.5 rounded-xl text-sm font-semibold bg-white text-slate-900 shadow-sm transition';
-        focusBtn.className = 'px-4 py-1.5 rounded-xl text-sm font-medium text-white/90 hover:text-white transition';
-      }
-    }
-
-    function toggleTimer() {
-      if (isTimerRunning) {
-        pauseTimer();
-      } else {
-        if ('Notification' in window && Notification.permission === 'default') {
-          Notification.requestPermission().catch(() => {});
-        }
-        startTimer();
-      }
-    }
-
-    function startTimer(options = {}) {
-      if (isTimerRunning && timerInterval) return;
-      if (remainingSeconds <= 0) {
-        remainingSeconds = (timerMode === 'focus' ? timerConfig.focus : timerConfig.break) * 60;
-      }
-      if (!options.resumeExistingEnd || !timerEndTimestamp) {
-        timerEndTimestamp = Date.now() + remainingSeconds * 1000;
-      }
-      isTimerRunning = true;
-      document.getElementById('timerStartBtn').textContent = '一時停止';
-      persistTimerState();
-      updateDocumentTitle();
-
-      clearInterval(timerInterval);
-      timerInterval = setInterval(() => {
-        syncTimerWithClock();
-      }, 500);
-    }
-
-    function pauseTimer() {
-      if (isTimerRunning && timerEndTimestamp) {
-        remainingSeconds = Math.max(0, Math.ceil((timerEndTimestamp - Date.now()) / 1000));
-      }
-      isTimerRunning = false;
-      timerEndTimestamp = null;
-      clearInterval(timerInterval);
-      timerInterval = null;
-      const btn = document.getElementById('timerStartBtn');
-      if (btn) btn.textContent = 'スタート';
-      updateTimerDisplay();
-      persistTimerState();
-    }
-
-    function resetTimer() {
-      pauseTimer();
-      remainingSeconds = (timerMode === 'focus' ? timerConfig.focus : timerConfig.break) * 60;
-      timerEndTimestamp = null;
-      updateTimerDisplay();
-      persistTimerState();
-    }
-
-    function toggleTimerSettings() {
-      document.getElementById('timerSettingsPanel').classList.toggle('hidden');
-    }
-
-    function applyTimerSettings() {
-      const f = Math.max(1, Math.min(180, parseInt(document.getElementById('inputFocusMin').value, 10) || 25));
-      const b = Math.max(1, Math.min(60, parseInt(document.getElementById('inputBreakMin').value, 10) || 5));
-      timerConfig = { focus: f, break: b };
-      localStorage.setItem('studyflow_timer_config', JSON.stringify(timerConfig));
-      document.getElementById('focusLabelMin').textContent = f;
-      document.getElementById('breakLabelMin').textContent = b;
-      document.getElementById('timerSettingsPanel').classList.add('hidden');
-      resetTimer();
-      showToast('タイマー時間を更新しました');
-    }
-
-    function saveTimerLog(minutes, memoText) {
-      const subject = document.getElementById('timerSubject').value;
-      const date = new Date().toISOString().split('T')[0];
-      logs.unshift({ id: Date.now(), subject, minutes, date, memo: memoText });
-      localStorage.setItem('studyflow_logs', JSON.stringify(logs));
-      renderLogs();
-      renderCharts();
-    }
-
-    function saveCurrentTimerSession() {
-      if (isTimerRunning && timerEndTimestamp) {
-        remainingSeconds = Math.max(0, Math.ceil((timerEndTimestamp - Date.now()) / 1000));
-      }
-      const totalSecs = (timerMode === 'focus' ? timerConfig.focus : timerConfig.break) * 60;
-      const elapsedMin = Math.max(1, Math.round((totalSecs - remainingSeconds) / 60));
-      if (timerMode === 'break') {
-        showToast('休憩モード中は記録できません');
-        return;
-      }
-      saveTimerLog(elapsedMin, 'タイマー学習');
-      showToast(`${elapsedMin}分の学習を記録しました`);
-      resetTimer();
-    }
-
-    // =========================================================
-    // 日替わり自然背景 & 撮影スポット詳細モーダル
-    // =========================================================
-    function initDailyBackground() {
-      const today = new Date();
-      const dayOfYear = Math.floor((today - new Date(today.getFullYear(), 0, 0)) / 86400000);
-      currentBgIndex = dayOfYear % NATURE_BACKGROUNDS.length;
-      applyBackground(currentBgIndex);
-    }
-
-    function applyBackground(index) {
-      const bg = NATURE_BACKGROUNDS[index];
-      if (!bg) return;
-      document.getElementById('timerBgImage').style.backgroundImage = `url('${bg.url}')`;
-      document.getElementById('locationCaption').textContent = bg.name;
-    }
-
-    function nextTimerBackground() {
-      currentBgIndex = (currentBgIndex + 1) % NATURE_BACKGROUNDS.length;
-      applyBackground(currentBgIndex);
-    }
-
-    function openLocationModal() {
-      const bg = NATURE_BACKGROUNDS[currentBgIndex];
-      if (!bg) return;
-      document.getElementById('locModalTitle').textContent = bg.name;
-      document.getElementById('locModalCountry').textContent = bg.country;
-      document.getElementById('locModalDesc').textContent = bg.desc;
-      document.getElementById('locModalMapLink').href = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(bg.name + ' ' + bg.country)}`;
-      document.getElementById('locationModal').classList.remove('hidden');
-    }
-
-    function closeLocationModal() {
-      document.getElementById('locationModal').classList.add('hidden');
-    }
-
-    // =========================================================
-    // YouTube プレーヤー制御
-    // =========================================================
-    function extractYoutubeId(input) {
-      const trimmed = (input || '').trim();
-      if (!trimmed) return null;
-      if (/^[a-zA-Z0-9_-]{11}$/.test(trimmed)) return trimmed;
-      try {
-        const url = new URL(trimmed);
-        if (url.hostname.includes('youtu.be')) {
-          return url.pathname.slice(1).split('/')[0] || null;
-        }
-        if (url.searchParams.get('v')) {
-          return url.searchParams.get('v');
-        }
-        const match = url.pathname.match(/\/(?:embed|shorts|live)\/([a-zA-Z0-9_-]{11})/);
-        if (match) return match[1];
-      } catch (_) {}
-      const fallback = trimmed.match(/([a-zA-Z0-9_-]{11})/);
-      return fallback ? fallback[1] : null;
-    }
-
-    function playYoutubeVideo(videoId, label = 'YouTube 再生中') {
-      const wrapper = document.getElementById('ytPlayerWrapper');
-      const frame = document.getElementById('ytPlayerFrame');
-      const status = document.getElementById('ytStatus');
-      const extLink = document.getElementById('ytExternalLink');
-      const params = new URLSearchParams({
-        autoplay: '0',
-        loop: '1',
-        playlist: videoId,
-        rel: '0',
-        playsinline: '1'
-      });
-      frame.src = `https://www.youtube.com/embed/${videoId}?${params.toString()}`;
-      wrapper.classList.remove('hidden');
-      if (extLink) {
-        extLink.href = `https://www.youtube.com/watch?v=${videoId}`;
-        extLink.classList.remove('hidden');
-      }
-      status.textContent = label;
-      recordYoutubeHistory(videoId, label.replace(/^再生中:\s*/, ''));
-      showToast('動画を読み込みました。再生できない場合は「YouTubeで開く ↗」をお使いください');
-    }
-
-    function recordYoutubeHistory(videoId, title) {
-      const cleanTitle = (title && title !== 'YouTube 再生中') ? title : `YouTube (${videoId})`;
-      currentYoutubeItem = { videoId, title: cleanTitle };
-      ytHistory = [
-        { videoId, title: cleanTitle, playedAt: new Date().toLocaleString('ja-JP', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }) },
-        ...ytHistory.filter(item => item.videoId !== videoId)
-      ].slice(0, 20);
-      localStorage.setItem('studyflow_yt_history', JSON.stringify(ytHistory));
-      renderYoutubeLists();
-    }
-
-    function toggleYoutubeFavorite(videoId, title = '') {
-      const exists = ytFavorites.some(item => item.videoId === videoId);
-      if (exists) {
-        ytFavorites = ytFavorites.filter(item => item.videoId !== videoId);
-        showToast('お気に入りから解除しました');
-      } else {
-        const histItem = ytHistory.find(item => item.videoId === videoId);
-        const favTitle = title || (histItem ? histItem.title : `YouTube (${videoId})`);
-        ytFavorites.unshift({ videoId, title: favTitle });
-        showToast('お気に入りに登録しました');
-      }
-      localStorage.setItem('studyflow_yt_favorites', JSON.stringify(ytFavorites));
-      renderYoutubeLists();
-    }
-
-    function deleteYoutubeHistoryItem(videoId) {
-      ytHistory = ytHistory.filter(item => item.videoId !== videoId);
-      localStorage.setItem('studyflow_yt_history', JSON.stringify(ytHistory));
-      renderYoutubeLists();
-    }
-
-    function clearYoutubeHistory() {
-      ytHistory = [];
-      localStorage.setItem('studyflow_yt_history', JSON.stringify(ytHistory));
-      renderYoutubeLists();
-      showToast('再生履歴を消去しました');
-    }
-
+    // --- 共通ユーティリティ ---
     function escapeHtml(str) {
-      return String(str || '')
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;')
-        .replace(/'/g, '&#39;');
+      return String(str).replace(/[&<>"']/g, (m) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
     }
 
-    function renderYoutubeLists() {
-      const favList = document.getElementById('ytFavoritesList');
-      const favCount = document.getElementById('ytFavCount');
-      const histList = document.getElementById('ytHistoryList');
-      if (!favList || !histList) return;
+    function getSubjectColor(subject) {
+      if (subject && subjectColors[subject]) return subjectColors[subject];
+      const base = subjects.find((s) => subject && subject.includes(s));
+      if (base && subjectColors[base]) return subjectColors[base];
+      const idx = Math.max(0, subjects.indexOf(subject));
+      return FALLBACK_COLORS[idx % FALLBACK_COLORS.length];
+    }
 
-      favCount.textContent = `${ytFavorites.length}件`;
-      if (ytFavorites.length === 0) {
-        favList.innerHTML = '<span class="text-[11px] text-slate-400">履歴の ★ から登録できます</span>';
-      } else {
-        favList.innerHTML = ytFavorites.map(item => `
-          <div class="inline-flex items-center gap-1 rounded-lg bg-amber-500/15 border border-amber-400/30 px-2 py-1 text-[11px] text-amber-100">
-            <button type="button" onclick="loadPresetYoutube('${item.videoId}', '${escapeHtml(item.title)}')" class="hover:underline truncate max-w-[160px]">
-              ★ ${escapeHtml(item.title)}
-            </button>
-            <button type="button" onclick="toggleYoutubeFavorite('${item.videoId}')" title="お気に入り解除" class="text-amber-300 hover:text-white ml-0.5">✕</button>
-          </div>
-        `).join('');
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      if (!el) return;
+      el.textContent = msg;
+      el.classList.remove('opacity-0', 'pointer-events-none', 'translate-y-2');
+      clearTimeout(window.__toastTimer);
+      window.__toastTimer = setTimeout(() => {
+        el.classList.add('opacity-0', 'pointer-events-none', 'translate-y-2');
+      }, 2600);
+    }
+
+    function todayISO() {
+      const d = new Date();
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    }
+
+    function getJstNow() {
+      return new Date(new Date().toLocaleString('en-US', { timeZone: 'Asia/Tokyo' }));
+    }
+
+    function populateSubjectSelects() {
+      const optionsHtml = subjects.map((s) => `<option value="${escapeHtml(s)}" class="text-slate-900">${escapeHtml(s)}</option>`).join('');
+      ['timerSubjectSelect', 'logSubjectInput', 'ytFavSubjectInput'].forEach((id) => {
+        const el = document.getElementById(id);
+        if (el) {
+          const prev = el.value;
+          el.innerHTML = (id === 'ytFavSubjectInput' ? '<option value="">未分類</option>' : '') + optionsHtml;
+          if (prev && subjects.includes(prev)) el.value = prev;
+        }
+      });
+      const datalist = document.getElementById('ttSubjectSuggestions');
+      if (datalist) datalist.innerHTML = subjects.map((s) => `<option value="${escapeHtml(s)}"></option>`).join('');
+    }
+
+    // --- 目標・試験日カウントダウン ---
+    function renderGoalsBanner() {
+      const goalMin = Math.max(10, Number(goals.dailyMinutes) || 120);
+      const todayMin = logs.filter((l) => l.date === todayISO()).reduce((s, l) => s + Number(l.minutes || 0), 0);
+      const pct = Math.min(100, Math.round((todayMin / goalMin) * 100));
+      const textEl = document.getElementById('dailyGoalText');
+      const barEl = document.getElementById('dailyGoalBar');
+      if (textEl) textEl.textContent = `${todayMin} / ${goalMin}分 (${pct}%)`;
+      if (barEl) barEl.style.width = `${pct}%`;
+
+      const examText = document.getElementById('examCountdownText');
+      if (examText) {
+        if (!goals.examDate) {
+          examText.textContent = '未設定';
+        } else {
+          const target = new Date(goals.examDate + 'T00:00:00');
+          const now = new Date(todayISO() + 'T00:00:00');
+          const diffDays = Math.round((target - now) / 86400000);
+          const label = goals.examName ? `${goals.examName} ` : '';
+          if (diffDays > 0) examText.textContent = `${label}あと${diffDays}日`;
+          else if (diffDays === 0) examText.textContent = `${label}今日が本番！`;
+          else examText.textContent = `${label}終了 (${Math.abs(diffDays)}日前)`;
+        }
       }
-
-      if (ytHistory.length === 0) {
-        histList.innerHTML = '<li class="text-[11px] text-slate-400 py-1">まだ再生履歴はありません</li>';
-      } else {
-        histList.innerHTML = ytHistory.map(item => {
-          const isFav = ytFavorites.some(f => f.videoId === item.videoId);
-          return `
-            <li class="flex items-center justify-between gap-2 rounded-xl bg-white/5 hover:bg-white/10 px-2.5 py-1.5 text-[11px] transition">
-              <button type="button" onclick="loadPresetYoutube('${item.videoId}', '${escapeHtml(item.title)}')" class="flex-1 min-w-0 text-left flex items-center gap-2">
-                <span class="truncate text-slate-100">${escapeHtml(item.title)}</span>
-                <span class="text-[10px] text-slate-400 flex-shrink-0">${escapeHtml(item.playedAt || '')}</span>
-              </button>
-              <div class="flex items-center gap-1 flex-shrink-0">
-                <button type="button" onclick="toggleYoutubeFavorite('${item.videoId}', '${escapeHtml(item.title)}')" title="お気に入り切替" class="px-1 ${isFav ? 'text-amber-300' : 'text-slate-400 hover:text-amber-200'}">
-                  ${isFav ? '★' : '☆'}
-                </button>
-                <button type="button" onclick="deleteYoutubeHistoryItem('${item.videoId}')" title="履歴から削除" class="px-1 text-slate-400 hover:text-rose-300">
-                  ✕
-                </button>
-              </div>
-            </li>
-          `;
-        }).join('');
-      }
     }
 
-    function loadPresetYoutube(videoId, title) {
-      document.getElementById('ytUrlInput').value = `https://www.youtube.com/watch?v=${videoId}`;
-      playYoutubeVideo(videoId, `再生中: ${title}`);
+    // --- データ管理・設定モーダル ---
+    function openDataSettingsModal(initialTab = 'backup') {
+      document.getElementById('goalDailyMinutesInput').value = goals.dailyMinutes || 120;
+      document.getElementById('goalExamNameInput').value = goals.examName || '';
+      document.getElementById('goalExamDateInput').value = goals.examDate || '';
+      renderCustomSubjectList();
+      switchSettingsTab(initialTab);
+      document.getElementById('dataSettingsModal')?.classList.remove('hidden');
     }
 
-    function handleYoutubeUrlSubmit(e) {
-      e.preventDefault();
-      const input = document.getElementById('ytUrlInput').value;
-      const videoId = extractYoutubeId(input);
-      if (!videoId) {
-        showToast('有効なYouTubeのURLまたは動画IDを入力してください');
-        return;
-      }
-      playYoutubeVideo(videoId, 'YouTube 再生中');
+    function closeDataSettingsModal() {
+      document.getElementById('dataSettingsModal')?.classList.add('hidden');
     }
 
-    function stopYoutube() {
-      const wrapper = document.getElementById('ytPlayerWrapper');
-      const frame = document.getElementById('ytPlayerFrame');
-      const status = document.getElementById('ytStatus');
-      const extLink = document.getElementById('ytExternalLink');
-      frame.src = '';
-      wrapper.classList.add('hidden');
-      if (extLink) extLink.classList.add('hidden');
-      status.textContent = '停止中';
+    function switchSettingsTab(tab) {
+      ['backup', 'subjects', 'goals'].forEach((t) => {
+        document.getElementById(`settingsTab-${t}`)?.classList.toggle('hidden', t !== tab);
+      });
+      document.querySelectorAll('.settings-tab-btn').forEach((btn) => {
+        const active = btn.dataset.settingsTab === tab;
+        btn.className = active
+          ? 'settings-tab-btn px-3 py-1.5 rounded-lg bg-indigo-600 text-white font-medium'
+          : 'settings-tab-btn px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 font-medium';
+      });
     }
 
-    // =========================================================
-    // タスク管理
-    // =========================================================
-    function addTask(e) {
-      e.preventDefault();
-      const input = document.getElementById('taskInput');
-      const text = input.value.trim();
-      if (!text) return;
-      tasks.unshift({ id: Date.now(), text, done: false });
-      localStorage.setItem('studyflow_tasks', JSON.stringify(tasks));
-      input.value = '';
-      renderTasks();
+    function exportAllDataJson() {
+      const payload = {
+        app: 'StudyFlow',
+        exportedAt: new Date().toISOString(),
+        data: { subjects, subjectColors, logs, tasks, timetable, showTimetableSunday, ytFavorites, unlockedBadgeIds, goals, focusMinutes, breakMinutes }
+      };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `studyflow_backup_${todayISO()}.json`;
+      a.click();
+      URL.revokeObjectURL(a.href);
+      showToast('JSONバックアップをダウンロードしました');
     }
 
-    function toggleTask(id) {
-      tasks = tasks.map(t => t.id === id ? { ...t, done: !t.done } : t);
-      localStorage.setItem('studyflow_tasks', JSON.stringify(tasks));
-      renderTasks();
+    function importAllDataJson(event) {
+      const file = event.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = JSON.parse(String(reader.result));
+          const d = parsed.data || parsed;
+          if (Array.isArray(d.subjects) && d.subjects.length) subjects = d.subjects;
+          if (d.subjectColors && typeof d.subjectColors === 'object') subjectColors = d.subjectColors;
+          if (Array.isArray(d.logs)) logs = d.logs;
+          if (Array.isArray(d.tasks)) tasks = d.tasks;
+          if (d.timetable && Array.isArray(d.timetable.times)) timetable = d.timetable;
+          if (typeof d.showTimetableSunday === 'boolean') showTimetableSunday = d.showTimetableSunday;
+          if (Array.isArray(d.ytFavorites)) ytFavorites = d.ytFavorites;
+          if (Array.isArray(d.unlockedBadgeIds)) unlockedBadgeIds = d.unlockedBadgeIds;
+          if (d.goals && typeof d.goals === 'object') goals = d.goals;
+          if (d.focusMinutes) focusMinutes = Number(d.focusMinutes);
+          if (d.breakMinutes) breakMinutes = Number(d.breakMinutes);
+
+          localStorage.setItem('sf_subjects', JSON.stringify(subjects));
+          localStorage.setItem('sf_subject_colors', JSON.stringify(subjectColors));
+          localStorage.setItem('sf_logs', JSON.stringify(logs));
+          localStorage.setItem('sf_tasks', JSON.stringify(tasks));
+          localStorage.setItem('sf_timetable', JSON.stringify(timetable));
+          localStorage.setItem('sf_tt_sunday', showTimetableSunday ? '1' : '0');
+          localStorage.setItem('sf_yt_favorites', JSON.stringify(ytFavorites));
+          localStorage.setItem('sf_unlocked_badges', JSON.stringify(unlockedBadgeIds));
+          localStorage.setItem('sf_goals', JSON.stringify(goals));
+          localStorage.setItem('sf_focus_min', String(focusMinutes));
+          localStorage.setItem('sf_break_min', String(breakMinutes));
+
+          populateSubjectSelects();
+          renderCustomSubjectList();
+          renderYouTubeFavorites();
+          refreshAllViews();
+          closeDataSettingsModal();
+          showToast('バックアップデータを復元しました');
+        } catch (err) {
+          showToast('JSONファイルの読み込みに失敗しました');
+        }
+        event.target.value = '';
+      };
+      reader.readAsText(file);
     }
 
-    function deleteTask(id) {
-      tasks = tasks.filter(t => t.id !== id);
-      localStorage.setItem('studyflow_tasks', JSON.stringify(tasks));
-      renderTasks();
+    function exportLogsCsv() {
+      const header = ['日付', '教科', '学習時間(分)', 'メモ'];
+      const rows = logs.map((l) => [l.date || '', l.subject || '', Number(l.minutes || 0), String(l.memo || '').replace(/"/g, '""')]);
+      const csv = '\uFEFF' + [header, ...rows].map((r) => r.map((v) => `"${v}"`).join(',')).join('\r\n');
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `studyflow_logs_${todayISO()}.csv`;
+      a.click();
+      URL.revokeObjectURL(a.href);
+      showToast('学習ログをCSV出力しました');
     }
 
-    function renderTasks() {
-      const list = document.getElementById('taskList');
-      if (tasks.length === 0) {
-        list.innerHTML = '<li class="text-xs text-slate-400 text-center py-4">タスクはまだありません</li>';
-        return;
-      }
-      list.innerHTML = tasks.map(t => `
-        <li class="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/60">
-          <label class="flex items-center gap-2.5 cursor-pointer flex-1 min-w-0">
-            <input type="checkbox" ${t.done ? 'checked' : ''} onchange="toggleTask(${t.id})" class="w-4 h-4 accent-indigo-600 rounded" />
-            <span class="text-sm truncate ${t.done ? 'line-through text-slate-400' : ''}">${t.text}</span>
-          </label>
-          <button onclick="deleteTask(${t.id})" class="text-slate-400 hover:text-rose-500 text-xs px-1.5 py-0.5">削除</button>
-        </li>
-      `).join('');
-    }
-
-    // =========================================================
-    // 学習ログ & グラフ
-    // =========================================================
-    function openLogModal() { document.getElementById('logModal').classList.remove('hidden'); }
-    function closeLogModal() { document.getElementById('logModal').classList.add('hidden'); }
-
-    function addLogFromModal(e) {
-      e.preventDefault();
-      const subject = document.getElementById('logSubject').value;
-      const minutes = parseInt(document.getElementById('logMinutes').value, 10) || 30;
-      const date = document.getElementById('logDate').value;
-      const memo = document.getElementById('logMemo').value.trim();
-      logs.unshift({ id: Date.now(), subject, minutes, date, memo });
-      localStorage.setItem('studyflow_logs', JSON.stringify(logs));
-      document.getElementById('logMemo').value = '';
-      closeLogModal();
-      renderLogs();
-      renderCharts();
-      showToast('学習ログを保存しました');
-    }
-
-    function deleteLog(id) {
-      logs = logs.filter(l => l.id !== id);
-      localStorage.setItem('studyflow_logs', JSON.stringify(logs));
-      renderLogs();
-      renderCharts();
-    }
-
-    function renderLogs() {
-      const list = document.getElementById('logList');
-      document.getElementById('logCountBadge').textContent = `${logs.length}件`;
-      if (logs.length === 0) {
-        list.innerHTML = '<li class="text-xs text-slate-400 text-center py-6">学習記録がまだありません</li>';
-        return;
-      }
-      list.innerHTML = logs.slice(0, 30).map(l => {
-        const color = SUBJECT_COLORS[l.subject] || '#64748b';
+    function renderCustomSubjectList() {
+      const list = document.getElementById('customSubjectList');
+      if (!list) return;
+      list.innerHTML = subjects.map((s) => {
+        const color = getSubjectColor(s);
         return `
-          <li class="p-3 rounded-2xl bg-slate-50 dark:bg-slate-800/60 flex items-start justify-between gap-2">
-            <div class="min-w-0">
-              <div class="flex items-center gap-2 flex-wrap">
-                <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold text-white" style="background:${color}">${l.subject}</span>
-                <span class="text-sm font-bold">${l.minutes}分</span>
-                <span class="text-[11px] text-slate-400">${l.date}</span>
-              </div>
-              ${l.memo ? `<p class="text-xs text-slate-600 dark:text-slate-300 mt-1.5">${l.memo}</p>` : ''}
+          <li class="flex items-center justify-between gap-2 rounded-lg border border-slate-200 dark:border-slate-800 px-3 py-1.5">
+            <div class="flex items-center gap-2 min-w-0">
+              <input type="color" value="${color}" onchange="updateSubjectColor('${escapeHtml(s)}', this.value)" class="h-6 w-8 rounded border border-slate-300 dark:border-slate-700 bg-transparent cursor-pointer" />
+              <span class="font-medium truncate">${escapeHtml(s)}</span>
             </div>
-            <button onclick="deleteLog(${l.id})" class="text-xs text-slate-400 hover:text-rose-500">✕</button>
-          </li>
-        `;
+            <button type="button" onclick="removeCustomSubject('${escapeHtml(s)}')" class="text-xs text-rose-500 hover:text-rose-700 px-2 py-0.5 rounded hover:bg-rose-50 dark:hover:bg-rose-950/40">削除</button>
+          </li>`;
       }).join('');
     }
 
-    function renderCharts() {
-      // 直近7日間棒グラフ
+    function addCustomSubject(e) {
+      e.preventDefault();
+      const nameInput = document.getElementById('newSubjectName');
+      const colorInput = document.getElementById('newSubjectColor');
+      const name = (nameInput?.value || '').trim();
+      if (!name) return;
+      if (subjects.includes(name)) {
+        showToast('同じ名前の教科がすでにあります');
+        return;
+      }
+      subjects.push(name);
+      subjectColors[name] = colorInput?.value || '#6366f1';
+      localStorage.setItem('sf_subjects', JSON.stringify(subjects));
+      localStorage.setItem('sf_subject_colors', JSON.stringify(subjectColors));
+      nameInput.value = '';
+      populateSubjectSelects();
+      renderCustomSubjectList();
+      refreshAllViews();
+      showToast(`教科「${name}」を追加しました`);
+    }
+
+    function updateSubjectColor(name, color) {
+      subjectColors[name] = color;
+      localStorage.setItem('sf_subject_colors', JSON.stringify(subjectColors));
+      refreshAllViews();
+    }
+
+    function removeCustomSubject(name) {
+      if (subjects.length <= 1) {
+        showToast('最低1つの教科は必要です');
+        return;
+      }
+      subjects = subjects.filter((s) => s !== name);
+      localStorage.setItem('sf_subjects', JSON.stringify(subjects));
+      populateSubjectSelects();
+      renderCustomSubjectList();
+      refreshAllViews();
+      showToast(`教科「${name}」を削除しました`);
+    }
+
+    function saveGoalsSettings(e) {
+      e.preventDefault();
+      goals = {
+        dailyMinutes: Math.max(10, Math.min(1440, Number(document.getElementById('goalDailyMinutesInput').value) || 120)),
+        examName: (document.getElementById('goalExamNameInput').value || '').trim(),
+        examDate: document.getElementById('goalExamDateInput').value || ''
+      };
+      localStorage.setItem('sf_goals', JSON.stringify(goals));
+      renderGoalsBanner();
+      closeDataSettingsModal();
+      showToast('目標・試験日を保存しました');
+    }
+
+    function clearExamGoal() {
+      goals.examName = '';
+      goals.examDate = '';
+      document.getElementById('goalExamNameInput').value = '';
+      document.getElementById('goalExamDateInput').value = '';
+      localStorage.setItem('sf_goals', JSON.stringify(goals));
+      renderGoalsBanner();
+      showToast('試験日をクリアしました');
+    }
+
+    // --- 時間割（今の授業ハイライト・日曜対応・ワンクリックタイマー連携） ---
+    function getVisibleTimetableDays() {
+      return showTimetableSunday ? TT_ALL_DAYS : TT_ALL_DAYS.slice(0, 6);
+    }
+
+    function saveTimetable() {
+      localStorage.setItem('sf_timetable', JSON.stringify(timetable));
+    }
+
+    function toggleTimetableSunday() {
+      showTimetableSunday = !showTimetableSunday;
+      localStorage.setItem('sf_tt_sunday', showTimetableSunday ? '1' : '0');
+      renderTimetableModal();
+      renderTodayTimetable();
+    }
+
+    function parseTimeRangeToMinutes(timeStr) {
+      if (!timeStr) return null;
+      const parts = timeStr.split(/[-〜~]/);
+      const m1 = parts[0]?.trim().match(/^(\d{1,2}):(\d{2})$/);
+      if (!m1) return null;
+      const start = Number(m1[1]) * 60 + Number(m1[2]);
+      let end = start + 50;
+      if (parts[1]) {
+        const m2 = parts[1].trim().match(/^(\d{1,2}):(\d{2})$/);
+        if (m2) end = Number(m2[1]) * 60 + Number(m2[2]);
+      }
+      return { start, end };
+    }
+
+    function renderTimetableModal() {
+      const thead = document.getElementById('timetableGridHead');
+      const tbody = document.getElementById('timetableGridBody');
+      const sunBtn = document.getElementById('ttSundayToggleBtn');
+      const days = getVisibleTimetableDays();
+      if (sunBtn) sunBtn.textContent = `日曜を表示: ${showTimetableSunday ? 'ON' : 'OFF'}`;
+      if (thead) {
+        thead.innerHTML = `<tr>
+          <th class="p-2 border-b border-r border-slate-200 dark:border-slate-700 w-24 text-center font-semibold">時限 / 時間</th>
+          ${days.map((d) => `<th class="p-2 border-b border-r border-slate-200 dark:border-slate-700 font-semibold">${d.label}</th>`).join('')}
+        </tr>`;
+      }
+      if (!tbody) return;
+      tbody.innerHTML = timetable.times.map((timeStr, pIdx) => {
+        const dayCells = days.map((day) => {
+          const key = `${day.idx}-${pIdx}`;
+          const cell = timetable.cells[key];
+          if (cell && cell.subject) {
+            const color = getSubjectColor(cell.subject);
+            return `
+              <td class="p-1.5 border-b border-r border-slate-200 dark:border-slate-700 align-top">
+                <button type="button" onclick="openTimetableCellModal(${day.idx}, ${pIdx})" class="w-full h-full min-h-[58px] text-left rounded-lg p-2 border transition hover:brightness-95" style="background:${color}18; border-color:${color}55;">
+                  <div class="font-bold text-slate-900 dark:text-slate-100 leading-snug break-words">${escapeHtml(cell.subject)}</div>
+                  ${cell.note ? `<div class="text-[11px] text-slate-600 dark:text-slate-300 mt-0.5 break-words">${escapeHtml(cell.note)}</div>` : ''}
+                </button>
+              </td>`;
+          }
+          return `
+            <td class="p-1.5 border-b border-r border-slate-200 dark:border-slate-700 align-top">
+              <button type="button" onclick="openTimetableCellModal(${day.idx}, ${pIdx})" class="w-full h-full min-h-[58px] rounded-lg border border-dashed border-slate-200 dark:border-slate-700/80 text-slate-300 dark:text-slate-600 hover:bg-slate-50 dark:hover:bg-slate-800/60 hover:text-slate-500 transition flex items-center justify-center text-base">+</button>
+            </td>`;
+        }).join('');
+        return `
+          <tr>
+            <td class="p-2 border-b border-r border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/40 text-center align-middle">
+              <div class="font-bold text-slate-700 dark:text-slate-200">${pIdx + 1}限</div>
+              <input type="text" value="${escapeHtml(timeStr)}" onchange="updateTimetableTime(${pIdx}, this.value)" class="mt-1 w-20 text-center text-[10px] rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-1 py-0.5 text-slate-600 dark:text-slate-300" />
+            </td>
+            ${dayCells}
+          </tr>`;
+      }).join('');
+    }
+
+    function setTimerSubjectFromTimetable(subject) {
+      const sel = document.getElementById('timerSubjectSelect');
+      if (!sel) return;
+      if (!subjects.includes(subject)) {
+        const matched = subjects.find((s) => subject.includes(s));
+        if (matched) sel.value = matched;
+      } else {
+        sel.value = subject;
+      }
+      showToast(`タイマーの教科を「${sel.value}」にセットしました`);
+      document.getElementById('timerCard')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+
+    function renderTodayTimetable() {
+      const list = document.getElementById('todayTimetableList');
+      const badge = document.getElementById('todayDayBadge');
+      if (!list) return;
+      const jst = getJstNow();
+      const jsDay = jst.getDay(); // 0=日, 1=月...6=土
+      const dayLabels = ['日', '月', '火', '水', '木', '金', '土'];
+      if (badge) badge.textContent = `${dayLabels[jsDay]}曜日`;
+
+      const dIdx = jsDay === 0 ? 6 : jsDay - 1;
+      if (jsDay === 0 && !showTimetableSunday) {
+        list.innerHTML = '<li class="text-slate-400">日曜日はOFFです。「編集 →」から表示できます。</li>';
+        return;
+      }
+      const nowMin = jst.getHours() * 60 + jst.getMinutes();
+      const items = timetable.times.map((timeStr, pIdx) => {
+        const cell = timetable.cells[`${dIdx}-${pIdx}`];
+        if (!cell || !cell.subject) return null;
+        const range = parseTimeRangeToMinutes(timeStr);
+        const isCurrent = range && nowMin >= range.start && nowMin < range.end;
+        return { period: pIdx + 1, timeStr, isCurrent, ...cell };
+      }).filter(Boolean);
+
+      if (items.length === 0) {
+        list.innerHTML = '<li class="text-slate-400">今日の予定は未登録です。「編集 →」から設定できます。</li>';
+        return;
+      }
+      list.innerHTML = items.map((item) => `
+        <li class="flex items-center justify-between gap-2 rounded-lg border px-2.5 py-1.5 ${item.isCurrent ? 'border-indigo-500 bg-indigo-50/80 dark:bg-indigo-950/50 ring-1 ring-indigo-400/50' : 'border-slate-200 dark:border-slate-800'}">
+          <div class="flex items-center gap-2 min-w-0">
+            <span class="text-[10px] font-bold px-1.5 py-0.5 rounded shrink-0 ${item.isCurrent ? 'bg-indigo-600 text-white' : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'}">${item.isCurrent ? '今' : `${item.period}限`}</span>
+            <span class="h-2 w-2 rounded-full shrink-0" style="background:${getSubjectColor(item.subject)}"></span>
+            <span class="font-semibold truncate">${escapeHtml(item.subject)}</span>
+          </div>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <span class="text-[10px] text-slate-400">${escapeHtml(item.note || item.timeStr)}</span>
+            <button type="button" onclick="setTimerSubjectFromTimetable('${escapeHtml(item.subject)}')" class="text-[10px] px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 hover:bg-indigo-100 dark:hover:bg-indigo-900/50 text-indigo-600 dark:text-indigo-300" title="タイマーにセット">▶</button>
+          </div>
+        </li>`).join('');
+    }
+
+    function openTimetableModal() {
+      renderTimetableModal();
+      document.getElementById('timetableModal')?.classList.remove('hidden');
+    }
+    function closeTimetableModal() {
+      document.getElementById('timetableModal')?.classList.add('hidden');
+    }
+    function updateTimetableTime(pIdx, val) {
+      timetable.times[pIdx] = (val || '').trim();
+      saveTimetable();
+      renderTodayTimetable();
+    }
+    function addTimetablePeriod() {
+      timetable.times.push('');
+      saveTimetable();
+      renderTimetableModal();
+      renderTodayTimetable();
+    }
+    function removeLastTimetablePeriod() {
+      if (timetable.times.length <= 1) return;
+      const lastIdx = timetable.times.length - 1;
+      timetable.times.pop();
+      TT_ALL_DAYS.forEach((d) => { delete timetable.cells[`${d.idx}-${lastIdx}`]; });
+      saveTimetable();
+      renderTimetableModal();
+      renderTodayTimetable();
+    }
+    function openTimetableCellModal(dIdx, pIdx) {
+      editingTimetableCell = { dIdx, pIdx };
+      const cell = timetable.cells[`${dIdx}-${pIdx}`] || { subject: '', note: '' };
+      document.getElementById('ttCellModalTitle').textContent = `${TT_ALL_DAYS[dIdx].label}曜日 ${pIdx + 1}限 を編集`;
+      document.getElementById('ttCellSubjectInput').value = cell.subject || '';
+      document.getElementById('ttCellNoteInput').value = cell.note || '';
+      document.getElementById('timetableCellModal')?.classList.remove('hidden');
+      setTimeout(() => document.getElementById('ttCellSubjectInput')?.focus(), 50);
+    }
+    function closeTimetableCellModal() {
+      editingTimetableCell = null;
+      document.getElementById('timetableCellModal')?.classList.add('hidden');
+    }
+    function saveTimetableCell(e) {
+      e.preventDefault();
+      if (!editingTimetableCell) return;
+      const { dIdx, pIdx } = editingTimetableCell;
+      const subject = document.getElementById('ttCellSubjectInput').value.trim();
+      const note = document.getElementById('ttCellNoteInput').value.trim();
+      const key = `${dIdx}-${pIdx}`;
+      if (subject) timetable.cells[key] = { subject, note };
+      else delete timetable.cells[key];
+      saveTimetable();
+      closeTimetableCellModal();
+      renderTimetableModal();
+      renderTodayTimetable();
+      showToast('時間割を保存しました');
+    }
+    function clearTimetableCell() {
+      if (!editingTimetableCell) return;
+      delete timetable.cells[`${editingTimetableCell.dIdx}-${editingTimetableCell.pIdx}`];
+      saveTimetable();
+      closeTimetableCellModal();
+      renderTimetableModal();
+      renderTodayTimetable();
+    }
+
+    function updateTimetableNotifyButton() {
+      const btn = document.getElementById('ttNotifyToggleBtn');
+      if (!btn) return;
+      btn.textContent = ttNotifyEnabled ? '🔔 通知ON' : '🔕 通知OFF';
+      btn.className = ttNotifyEnabled
+        ? 'text-[11px] px-2 py-0.5 rounded-lg border border-emerald-300 dark:border-emerald-700 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-100 dark:hover:bg-emerald-900/50 font-medium'
+        : 'text-[11px] px-2 py-0.5 rounded-lg border border-slate-200 dark:border-slate-700 text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800 font-medium';
+    }
+    function toggleTimetableNotify() {
+      ttNotifyEnabled = !ttNotifyEnabled;
+      localStorage.setItem('sf_tt_notify', ttNotifyEnabled ? '1' : '0');
+      updateTimetableNotifyButton();
+      if (ttNotifyEnabled) {
+        if ('Notification' in window && Notification.permission === 'default') Notification.requestPermission().catch(() => {});
+        playTimetableChime();
+        showToast('時間割の開始通知をONにしました');
+      } else {
+        showToast('時間割の開始通知をOFFにしました');
+      }
+    }
+    function playTimetableChime() {
+      try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        [523.25, 659.25, 783.99].forEach((freq, i) => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          const start = ctx.currentTime + i * 0.16;
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(freq, start);
+          gain.gain.setValueAtTime(0.001, start);
+          gain.gain.exponentialRampToValueAtTime(0.18, start + 0.03);
+          gain.gain.exponentialRampToValueAtTime(0.001, start + 0.45);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(start);
+          osc.stop(start + 0.48);
+        });
+      } catch (e) {}
+    }
+    function checkTimetableAlarm() {
+      if (!ttNotifyEnabled) return;
+      const jst = getJstNow();
+      const jsDay = jst.getDay();
+      if (jsDay === 0 && !showTimetableSunday) return;
+      const dIdx = jsDay === 0 ? 6 : jsDay - 1;
+      const currentHHMM = `${String(jst.getHours()).padStart(2, '0')}:${String(jst.getMinutes()).padStart(2, '0')}`;
+      const dateKey = `${jst.getFullYear()}-${String(jst.getMonth() + 1).padStart(2, '0')}-${String(jst.getDate()).padStart(2, '0')}`;
+      timetable.times.forEach((timeStr, pIdx) => {
+        const cell = timetable.cells[`${dIdx}-${pIdx}`];
+        if (!cell || !cell.subject || !timeStr) return;
+        const startTime = timeStr.split(/[-〜~]/)[0].trim();
+        const match = startTime.match(/^(\d{1,2}):(\d{2})$/);
+        if (!match) return;
+        const normalizedStart = `${String(match[1]).padStart(2, '0')}:${match[2]}`;
+        const alarmKey = `${dateKey}-${dIdx}-${pIdx}-${normalizedStart}`;
+        if (normalizedStart === currentHHMM && !notifiedTimetableKeys.has(alarmKey)) {
+          notifiedTimetableKeys.add(alarmKey);
+          playTimetableChime();
+          const msg = `🔔 ${pIdx + 1}限「${cell.subject}」の時間です${cell.note ? `（${cell.note}）` : ''}`;
+          showToast(msg);
+          if ('Notification' in window && Notification.permission === 'granted') {
+            new Notification('StudyFlow 時間割通知', { body: msg });
+          }
+        }
+      });
+    }
+
+    // --- 時計・テーマ・集中モード ---
+    let lastMinuteChecked = -1;
+    function updateJstClock() {
+      const el = document.getElementById('jstClock');
+      if (el) {
+        const fmt = new Intl.DateTimeFormat('ja-JP', {
+          timeZone: 'Asia/Tokyo',
+          month: '2-digit', day: '2-digit', weekday: 'short',
+          hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false
+        });
+        el.textContent = fmt.format(new Date()) + ' JST';
+      }
+      checkTimetableAlarm();
+      const m = new Date().getMinutes();
+      if (m !== lastMinuteChecked) {
+        lastMinuteChecked = m;
+        renderTodayTimetable();
+      }
+    }
+    function toggleDarkMode() {
+      const isDark = document.documentElement.classList.toggle('dark');
+      localStorage.setItem('sf_dark', isDark ? '1' : '0');
+    }
+    function toggleZenMode() {
+      const active = document.body.classList.toggle('zen-mode');
+      const btn = document.getElementById('zenModeBtn');
+      if (btn) btn.textContent = active ? '🧘 解除' : '🧘 集中';
+    }
+    function toggleAuthMenu() {
+      document.getElementById('authDropdown')?.classList.toggle('hidden');
+    }
+    function signInWithGoogle() {
+      toggleAuthMenu();
+      showToast('Firebase設定を有効にするとGoogleログインできます');
+    }
+    function openSignupModal() {
+      toggleAuthMenu();
+      showToast('アカウント作成はFirebase認証設定後に利用できます');
+    }
+
+    // --- 日替わり自然背景 ---
+    function applyTimerBackground(index) {
+      currentBgIndex = (index + NATURE_BACKGROUNDS.length) % NATURE_BACKGROUNDS.length;
+      const bg = NATURE_BACKGROUNDS[currentBgIndex];
+      const card = document.getElementById('timerCard');
+      const caption = document.getElementById('locationCaption');
+      if (caption) caption.textContent = `${bg.title}（${bg.region}）`;
+      if (card) {
+        const img = new Image();
+        img.onload = () => { card.style.backgroundImage = `url('${bg.url}')`; };
+        img.onerror = () => { card.style.backgroundImage = ''; };
+        img.src = bg.url;
+      }
+    }
+    function initDailyBackground() {
+      const dayOfYear = Math.floor((Date.now() - new Date(new Date().getFullYear(), 0, 0)) / 86400000);
+      applyTimerBackground(dayOfYear % NATURE_BACKGROUNDS.length);
+    }
+    function nextTimerBackground() { applyTimerBackground(currentBgIndex + 1); }
+    function openLocationModal() {
+      const bg = NATURE_BACKGROUNDS[currentBgIndex];
+      document.getElementById('locModalTitle').textContent = bg.title;
+      document.getElementById('locModalRegion').textContent = bg.region;
+      document.getElementById('locModalDesc').textContent = bg.desc;
+      document.getElementById('locModalMapLink').href = bg.mapUrl;
+      document.getElementById('locationModal').classList.remove('hidden');
+    }
+    function closeLocationModal() { document.getElementById('locationModal').classList.add('hidden'); }
+
+    // --- 集中タイマー（endAt永続化・完了提案付き） ---
+    function playChime() {
+      try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(523.25, ctx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(783.99, ctx.currentTime + 0.18);
+        gain.gain.setValueAtTime(0.18, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.8);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start();
+        osc.stop(ctx.currentTime + 0.85);
+      } catch (e) {}
+    }
+    function persistTimerState() {
+      localStorage.setItem('sf_timer_mode', timerMode);
+      localStorage.setItem('sf_timer_remaining', String(remainingSeconds));
+      localStorage.setItem('sf_timer_end_at', String(timerEndAt || 0));
+    }
+    function updateTimerModeButtons() {
+      const focusBtn = document.getElementById('modeFocusBtn');
+      const breakBtn = document.getElementById('modeBreakBtn');
+      if (focusBtn) {
+        focusBtn.textContent = `集中 (${focusMinutes}分)`;
+        focusBtn.className = timerMode === 'focus'
+          ? 'px-3 py-1 rounded-lg bg-white text-slate-900 text-xs sm:text-sm font-semibold'
+          : 'px-3 py-1 rounded-lg text-white/85 hover:text-white text-xs sm:text-sm font-medium';
+      }
+      if (breakBtn) {
+        breakBtn.textContent = `休憩 (${breakMinutes}分)`;
+        breakBtn.className = timerMode === 'break'
+          ? 'px-3 py-1 rounded-lg bg-white text-slate-900 text-xs sm:text-sm font-semibold'
+          : 'px-3 py-1 rounded-lg text-white/85 hover:text-white text-xs sm:text-sm font-medium';
+      }
+    }
+    function updateTimerDisplay() {
+      const m = String(Math.floor(remainingSeconds / 60)).padStart(2, '0');
+      const s = String(remainingSeconds % 60).padStart(2, '0');
+      const el = document.getElementById('timerDisplay');
+      if (el) el.textContent = `${m}:${s}`;
+    }
+    function setTimerMode(mode) {
+      timerMode = mode;
+      clearInterval(timerInterval);
+      timerInterval = null;
+      timerEndAt = 0;
+      remainingSeconds = (mode === 'focus' ? focusMinutes : breakMinutes) * 60;
+      persistTimerState();
+      dismissCompletePrompt();
+      const toggleBtn = document.getElementById('timerToggleBtn');
+      if (toggleBtn) toggleBtn.textContent = 'スタート';
+      updateTimerModeButtons();
+      updateTimerDisplay();
+    }
+    function startTimerLoop() {
+      clearInterval(timerInterval);
+      const toggleBtn = document.getElementById('timerToggleBtn');
+      if (toggleBtn) toggleBtn.textContent = '一時停止';
+      timerInterval = setInterval(() => {
+        const diff = Math.max(0, Math.ceil((timerEndAt - Date.now()) / 1000));
+        remainingSeconds = diff;
+        updateTimerDisplay();
+        persistTimerState();
+        if (diff <= 0) {
+          clearInterval(timerInterval);
+          timerInterval = null;
+          timerEndAt = 0;
+          persistTimerState();
+          if (toggleBtn) toggleBtn.textContent = 'スタート';
+          playChime();
+          if (timerMode === 'focus') {
+            completedSessionMinutes = focusMinutes;
+            document.getElementById('timerCompleteText').textContent = `集中タイム ${focusMinutes}分 完了！記録しますか？`;
+            document.getElementById('timerCompletePrompt')?.classList.remove('hidden');
+            showToast('集中タイム完了！休憩しましょう');
+          } else {
+            showToast('休憩終了！集中を再開しましょう');
+          }
+        }
+      }, 250);
+    }
+    function toggleTimer() {
+      dismissCompletePrompt();
+      if (timerInterval) {
+        remainingSeconds = Math.max(0, Math.ceil((timerEndAt - Date.now()) / 1000));
+        clearInterval(timerInterval);
+        timerInterval = null;
+        timerEndAt = 0;
+        persistTimerState();
+        const toggleBtn = document.getElementById('timerToggleBtn');
+        if (toggleBtn) toggleBtn.textContent = 'スタート';
+        return;
+      }
+      if (remainingSeconds <= 0) {
+        remainingSeconds = (timerMode === 'focus' ? focusMinutes : breakMinutes) * 60;
+      }
+      timerEndAt = Date.now() + remainingSeconds * 1000;
+      persistTimerState();
+      startTimerLoop();
+    }
+    function resetTimer() { setTimerMode(timerMode); }
+    function dismissCompletePrompt() { document.getElementById('timerCompletePrompt')?.classList.add('hidden'); }
+    function logCompletedSession() {
+      const min = Math.max(1, completedSessionMinutes || focusMinutes);
+      const subject = document.getElementById('timerSubjectSelect')?.value || subjects[0];
+      logs.unshift({ id: Date.now(), subject, minutes: min, date: todayISO(), memo: 'タイマー完了記録' });
+      localStorage.setItem('sf_logs', JSON.stringify(logs));
+      dismissCompletePrompt();
+      refreshAllViews();
+      showToast(`${subject} を ${min}分 記録しました`);
+    }
+    function toggleTimerSettings() {
+      document.getElementById('timerSettingsPanel')?.classList.toggle('hidden');
+      document.getElementById('focusMinInput').value = focusMinutes;
+      document.getElementById('breakMinInput').value = breakMinutes;
+    }
+    function applyTimerSettings() {
+      focusMinutes = Math.max(1, Math.min(180, Number(document.getElementById('focusMinInput').value) || 25));
+      breakMinutes = Math.max(1, Math.min(60, Number(document.getElementById('breakMinInput').value) || 5));
+      localStorage.setItem('sf_focus_min', String(focusMinutes));
+      localStorage.setItem('sf_break_min', String(breakMinutes));
+      document.getElementById('timerSettingsPanel').classList.add('hidden');
+      setTimerMode(timerMode);
+      showToast(`設定を更新しました（集中 ${focusMinutes}分 / 休憩 ${breakMinutes}分）`);
+    }
+    function saveCurrentTimerSession() {
+      const total = (timerMode === 'focus' ? focusMinutes : breakMinutes) * 60;
+      const elapsedMin = Math.max(1, Math.round((total - remainingSeconds) / 60));
+      const subject = document.getElementById('timerSubjectSelect')?.value || subjects[0];
+      logs.unshift({ id: Date.now(), subject, minutes: elapsedMin, date: todayISO(), memo: 'タイマー記録' });
+      localStorage.setItem('sf_logs', JSON.stringify(logs));
+      refreshAllViews();
+      showToast(`${subject} を ${elapsedMin}分 記録しました`);
+    }
+
+    // --- YouTube（モーダル編集・教科タグ・再生回数ソート） ---
+    function extractYouTubeId(input) {
+      const trimmed = (input || '').trim();
+      const match = trimmed.match(/(?:v=|youtu\.be\/|embed\/|shorts\/)([A-Za-z0-9_-]{11})/) || (trimmed.length === 11 ? [null, trimmed] : null);
+      return match ? match[1] : null;
+    }
+    async function fetchYouTubeTitle(videoId) {
+      try {
+        const res = await fetch(`https://www.youtube.com/oembed?url=https://www.youtube.com/watch?v=${encodeURIComponent(videoId)}&format=json`);
+        if (!res.ok) return '';
+        const data = await res.json();
+        return data.title || '';
+      } catch (e) { return ''; }
+    }
+    function updateYouTubeFavoriteButton() {
+      const btn = document.getElementById('ytFavoriteBtn');
+      if (!btn) return;
+      const isFav = currentYtVideoId && ytFavorites.some((f) => f.id === currentYtVideoId);
+      btn.textContent = isFav ? '★ 編集/保存済' : '☆ お気に入り';
+      btn.className = isFav
+        ? 'px-2.5 py-1 rounded-lg border border-amber-400 dark:border-amber-600 bg-amber-400 text-slate-900 hover:bg-amber-300 text-xs font-semibold'
+        : 'px-2.5 py-1 rounded-lg border border-amber-300 dark:border-amber-700 bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 hover:bg-amber-100 dark:hover:bg-amber-900/50 text-xs font-medium';
+    }
+    function saveYouTubeFavorites() { localStorage.setItem('sf_yt_favorites', JSON.stringify(ytFavorites)); }
+
+    function renderYouTubeFavorites() {
+      const list = document.getElementById('ytFavoriteList');
+      const count = document.getElementById('ytFavoriteCount');
+      const sortMode = document.getElementById('ytSortSelect')?.value || 'recent';
+      if (count) count.textContent = `${ytFavorites.length}件`;
+      if (!list) return;
+      if (ytFavorites.length === 0) {
+        list.innerHTML = '<p class="text-[11px] text-slate-400 col-span-full">再生中に「☆ お気に入り」を押すと、サムネイル付きで保存できます。</p>';
+        return;
+      }
+      const sorted = [...ytFavorites];
+      if (sortMode === 'plays') sorted.sort((a, b) => (b.plays || 0) - (a.plays || 0));
+      else if (sortMode === 'subject') sorted.sort((a, b) => (a.subject || 'ん').localeCompare(b.subject || 'ん', 'ja'));
+
+      list.innerHTML = sorted.map((fav) => `
+        <div class="group flex items-center gap-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/40 p-1.5 hover:border-indigo-300 dark:hover:border-indigo-700 transition">
+          <button type="button" onclick="playYouTubeById('${escapeHtml(fav.id)}')" class="shrink-0 w-20 aspect-video rounded-lg overflow-hidden bg-slate-200 dark:bg-slate-700 relative">
+            <img src="https://img.youtube.com/vi/${encodeURIComponent(fav.id)}/mqdefault.jpg" alt="${escapeHtml(fav.title || 'YouTube動画')}" class="w-full h-full object-cover" loading="lazy" />
+          </button>
+          <div class="min-w-0 flex-1">
+            <button type="button" onclick="playYouTubeById('${escapeHtml(fav.id)}')" class="text-left w-full">
+              <p class="text-xs font-semibold leading-snug line-clamp-2 hover:text-indigo-600 dark:hover:text-indigo-400">${escapeHtml(fav.title || `動画 (${fav.id})`)}</p>
+            </button>
+            <div class="flex flex-wrap items-center gap-1 mt-0.5">
+              ${fav.subject ? `<span class="text-[9px] px-1.5 py-0.5 rounded-full text-white font-semibold" style="background:${getSubjectColor(fav.subject)}">${escapeHtml(fav.subject)}</span>` : ''}
+              <span class="text-[10px] text-slate-400 truncate">${escapeHtml(fav.note || `${fav.plays || 0}回再生`)}</span>
+            </div>
+          </div>
+          <div class="flex flex-col gap-1 shrink-0">
+            <button type="button" onclick="openYouTubeFavoriteModal('${escapeHtml(fav.id)}')" class="text-[11px] text-slate-400 hover:text-indigo-500 px-1" title="編集">✎</button>
+            <button type="button" onclick="removeYouTubeFavorite('${escapeHtml(fav.id)}')" class="text-[11px] text-slate-400 hover:text-rose-500 px-1" title="削除">✕</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    async function loadYouTubeVideo() {
+      const input = (document.getElementById('ytUrlInput')?.value || '').trim();
+      const videoId = extractYouTubeId(input);
+      const container = document.getElementById('ytContainer');
+      if (!container) return;
+      if (!videoId) { showToast('有効なYouTube URLまたは11文字のIDを入力してください'); return; }
+      currentYtVideoId = videoId;
+      const existing = ytFavorites.find((f) => f.id === videoId);
+      if (existing) {
+        existing.plays = (existing.plays || 0) + 1;
+        saveYouTubeFavorites();
+        renderYouTubeFavorites();
+      }
+      currentYtTitle = existing?.title || '';
+      container.innerHTML = `<iframe class="w-full h-full" src="https://www.youtube.com/embed/${videoId}" allowfullscreen></iframe>`;
+      updateYouTubeFavoriteButton();
+      if (!currentYtTitle) {
+        const fetched = await fetchYouTubeTitle(videoId);
+        if (fetched && currentYtVideoId === videoId) currentYtTitle = fetched;
+      }
+    }
+    function playYouTubeById(videoId) {
+      const input = document.getElementById('ytUrlInput');
+      if (input) input.value = `https://www.youtube.com/watch?v=${videoId}`;
+      loadYouTubeVideo();
+    }
+    async function openYouTubeFavoriteModal(targetId) {
+      const videoId = targetId || currentYtVideoId || extractYouTubeId(document.getElementById('ytUrlInput')?.value || '');
+      if (!videoId) { showToast('先にYouTube URLを入力してください'); return; }
+      editingYtFavId = videoId;
+      const existing = ytFavorites.find((f) => f.id === videoId);
+      let title = existing?.title || currentYtTitle;
+      if (!title) title = await fetchYouTubeTitle(videoId);
+      document.getElementById('ytFavModalTitle').textContent = existing ? '⭐ お気に入り動画を編集' : '⭐ お気に入り動画を保存';
+      document.getElementById('ytFavTitleInput').value = title || `YouTube動画 (${videoId})`;
+      document.getElementById('ytFavSubjectInput').value = existing?.subject || '';
+      document.getElementById('ytFavNoteInput').value = existing?.note || '';
+      document.getElementById('ytFavDeleteBtn').classList.toggle('hidden', !existing);
+      document.getElementById('ytFavModal')?.classList.remove('hidden');
+    }
+    function closeYouTubeFavoriteModal() {
+      editingYtFavId = null;
+      document.getElementById('ytFavModal')?.classList.add('hidden');
+    }
+    function saveYouTubeFavoriteModal(e) {
+      e.preventDefault();
+      if (!editingYtFavId) return;
+      const title = document.getElementById('ytFavTitleInput').value.trim();
+      const subject = document.getElementById('ytFavSubjectInput').value;
+      const note = document.getElementById('ytFavNoteInput').value.trim();
+      const existing = ytFavorites.find((f) => f.id === editingYtFavId);
+      if (existing) {
+        existing.title = title;
+        existing.subject = subject;
+        existing.note = note;
+      } else {
+        ytFavorites.unshift({ id: editingYtFavId, title, subject, note, plays: 1 });
+      }
+      saveYouTubeFavorites();
+      updateYouTubeFavoriteButton();
+      renderYouTubeFavorites();
+      closeYouTubeFavoriteModal();
+      showToast('⭐ お気に入り動画を保存しました');
+    }
+    function deleteYouTubeFavoriteFromModal() {
+      if (!editingYtFavId) return;
+      removeYouTubeFavorite(editingYtFavId);
+      closeYouTubeFavoriteModal();
+    }
+    function removeYouTubeFavorite(videoId) {
+      ytFavorites = ytFavorites.filter((f) => f.id !== videoId);
+      saveYouTubeFavorites();
+      updateYouTubeFavoriteButton();
+      renderYouTubeFavorites();
+      showToast('お気に入りから削除しました');
+    }
+
+    // --- タスク ---
+    function addTask(e) {
+      e.preventDefault();
+      const input = document.getElementById('taskInput');
+      const title = (input?.value || '').trim();
+      if (!title) return;
+      tasks.unshift({ id: Date.now(), title, done: false });
+      localStorage.setItem('sf_tasks', JSON.stringify(tasks));
+      input.value = '';
+      renderTasks();
+    }
+    function toggleTask(id) {
+      const t = tasks.find((x) => x.id === id);
+      if (!t) return;
+      t.done = !t.done;
+      localStorage.setItem('sf_tasks', JSON.stringify(tasks));
+      renderTasks();
+      if (t.done) { showToast(`🎉 タスク完了: ${t.title}`); checkAndNotifyBadges(); }
+    }
+    function deleteTask(id) {
+      tasks = tasks.filter((x) => x.id !== id);
+      localStorage.setItem('sf_tasks', JSON.stringify(tasks));
+      renderTasks();
+    }
+    function renderTasks() {
+      const list = document.getElementById('taskList');
+      if (!list) return;
+      list.innerHTML = tasks.map((t) => `
+        <li class="flex items-center justify-between gap-2 rounded-lg border border-slate-200 dark:border-slate-800 px-2.5 py-1.5">
+          <label class="flex items-center gap-2 flex-1 min-w-0 cursor-pointer">
+            <input type="checkbox" ${t.done ? 'checked' : ''} onchange="toggleTask(${t.id})" class="accent-indigo-600" />
+            <span class="truncate ${t.done ? 'line-through text-slate-400' : ''}">${escapeHtml(t.title)}</span>
+          </label>
+          <button type="button" onclick="deleteTask(${t.id})" class="text-xs text-slate-400 hover:text-rose-500">✕</button>
+        </li>`).join('') || '<li class="text-slate-400 text-xs">タスクはまだありません</li>';
+    }
+
+    // --- 学習ログ ---
+    function openLogModal() {
+      document.getElementById('logDateInput').value = todayISO();
+      document.getElementById('logMinutesInput').value = focusMinutes;
+      document.getElementById('logMemoInput').value = '';
+      document.getElementById('logModal').classList.remove('hidden');
+    }
+    function closeLogModal() { document.getElementById('logModal').classList.add('hidden'); }
+    function submitManualLog(e) {
+      e.preventDefault();
+      const subject = document.getElementById('logSubjectInput').value;
+      const minutes = Math.max(1, Number(document.getElementById('logMinutesInput').value) || 0);
+      const date = document.getElementById('logDateInput').value || todayISO();
+      const memo = document.getElementById('logMemoInput').value.trim();
+      logs.unshift({ id: Date.now(), subject, minutes, date, memo });
+      localStorage.setItem('sf_logs', JSON.stringify(logs));
+      closeLogModal();
+      refreshAllViews();
+      showToast(`${subject} を ${minutes}分 記録しました`);
+    }
+    function deleteLog(id) {
+      logs = logs.filter((l) => l.id !== id);
+      localStorage.setItem('sf_logs', JSON.stringify(logs));
+      refreshAllViews();
+    }
+    function renderLogs() {
+      const list = document.getElementById('logList');
+      const summary = document.getElementById('streakSummary');
+      const totalMin = logs.reduce((acc, l) => acc + Number(l.minutes || 0), 0);
+      const streak = getBadgeStats().streak;
+      if (summary) summary.textContent = `🔥 ${streak}日連続 ・ 累計ログ ${logs.length}件 ・ 合計 ${totalMin}分`;
+      if (!list) return;
+      list.innerHTML = logs.slice(0, 30).map((l) => `
+        <li class="flex items-start justify-between gap-2 rounded-lg border border-slate-200 dark:border-slate-800 px-2.5 py-2">
+          <div class="min-w-0 flex-1">
+            <div class="flex flex-wrap items-center gap-1.5">
+              <span class="inline-block px-2 py-0.5 rounded-full text-[11px] font-semibold text-white" style="background:${getSubjectColor(l.subject)}">${escapeHtml(l.subject)}</span>
+              <span class="text-xs font-semibold tabular-nums">${Number(l.minutes)}分</span>
+              <span class="text-[11px] text-slate-400">${escapeHtml(l.date)}</span>
+            </div>
+            ${l.memo ? `<p class="text-xs text-slate-500 dark:text-slate-400 mt-1 truncate">${escapeHtml(l.memo)}</p>` : ''}
+          </div>
+          <button type="button" onclick="deleteLog(${l.id})" class="text-xs text-slate-400 hover:text-rose-500 shrink-0">✕</button>
+        </li>`).join('') || '<li class="text-slate-400 text-xs">まだ学習ログはありません</li>';
+    }
+
+    // --- バッジ・連続記録 ---
+    function getBadgeStats() {
+      const totalMinutes = logs.reduce((s, l) => s + Number(l.minutes || 0), 0);
+      const tasksDone = tasks.filter((t) => t.done).length;
+      const dates = new Set(logs.map((l) => l.date).filter(Boolean));
+      const today = todayISO();
+      let streak = 0;
+      const cursor = new Date();
+      if (!dates.has(today)) cursor.setDate(cursor.getDate() - 1);
+      while (true) {
+        const iso = `${cursor.getFullYear()}-${String(cursor.getMonth() + 1).padStart(2, '0')}-${String(cursor.getDate()).padStart(2, '0')}`;
+        if (dates.has(iso)) { streak++; cursor.setDate(cursor.getDate() - 1); }
+        else break;
+      }
+      return { logs: logs.length, minutes: totalMinutes, tasksDone, streak };
+    }
+    function getBestStreak() {
+      const sortedDates = [...new Set(logs.map((l) => l.date).filter(Boolean))].sort();
+      if (sortedDates.length === 0) return 0;
+      let best = 1, run = 1;
+      for (let i = 1; i < sortedDates.length; i++) {
+        const diffDays = Math.round((new Date(sortedDates[i] + 'T00:00:00') - new Date(sortedDates[i - 1] + 'T00:00:00')) / 86400000);
+        if (diffDays === 1) { run++; if (run > best) best = run; }
+        else if (diffDays > 1) run = 1;
+      }
+      return best;
+    }
+    function renderStreakCard() {
+      const currentEl = document.getElementById('currentStreakCount');
+      const statusEl = document.getElementById('todayStreakStatus');
+      const bestEl = document.getElementById('bestStreakText');
+      const dotsEl = document.getElementById('streakWeekDots');
+      if (!currentEl || !dotsEl) return;
+      const dates = new Set(logs.map((l) => l.date).filter(Boolean));
+      const streak = getBadgeStats().streak;
+      const recordedToday = dates.has(todayISO());
+      currentEl.textContent = String(streak);
+      if (bestEl) bestEl.textContent = `最長記録: ${getBestStreak()}日`;
+      if (statusEl) {
+        statusEl.textContent = recordedToday ? '今日は達成済み' : '今日は未記録';
+        statusEl.className = recordedToday
+          ? 'ml-2 inline-block px-2 py-0.5 rounded-full text-[11px] font-medium bg-emerald-100 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300'
+          : 'ml-2 inline-block px-2 py-0.5 rounded-full text-[11px] font-medium bg-slate-100 dark:bg-slate-800 text-slate-500';
+      }
+      const dayLabels = ['日', '月', '火', '水', '木', '金', '土'];
+      const cells = [];
+      for (let i = 6; i >= 0; i--) {
+        const d = new Date();
+        d.setDate(d.getDate() - i);
+        const iso = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+        const active = dates.has(iso);
+        const isToday = i === 0;
+        cells.push(`<div class="flex flex-col items-center gap-1">
+          <span class="h-7 w-7 rounded-lg flex items-center justify-center text-xs font-bold ${active ? 'bg-orange-500 text-white shadow-sm' : 'bg-slate-100 dark:bg-slate-800 text-slate-400'} ${isToday ? 'ring-2 ring-orange-400/60' : ''}">${active ? '🔥' : '・'}</span>
+          <span class="text-[10px] ${isToday ? 'font-bold text-slate-700 dark:text-slate-200' : 'text-slate-400'}">${dayLabels[d.getDay()]}</span>
+        </div>`);
+      }
+      dotsEl.innerHTML = cells.join('');
+    }
+    function setBadgeFilter(cat) {
+      currentBadgeFilter = cat;
+      document.querySelectorAll('.badge-filter-btn').forEach((btn) => {
+        btn.className = btn.dataset.badgeCat === cat
+          ? 'badge-filter-btn px-2.5 py-1 rounded-lg bg-indigo-600 text-white text-xs font-medium'
+          : 'badge-filter-btn px-2.5 py-1 rounded-lg border border-slate-200 dark:border-slate-700 text-xs font-medium';
+      });
+      renderBadgeGrid();
+    }
+    function renderBadgeGrid() {
+      const grid = document.getElementById('badgeGrid');
+      const summary = document.getElementById('badgeSummaryText');
+      if (!grid) return;
+      const stats = getBadgeStats();
+      if (summary) summary.textContent = `解除済み ${unlockedBadgeIds.length} / ${BADGE_DEFINITIONS.length}`;
+      const filtered = currentBadgeFilter === 'all' ? BADGE_DEFINITIONS : BADGE_DEFINITIONS.filter((b) => b.cat === currentBadgeFilter);
+      grid.innerHTML = filtered.map((b) => {
+        const val = stats[b.metric] || 0;
+        const pct = Math.min(100, Math.round((val / b.target) * 100));
+        const unlocked = unlockedBadgeIds.includes(b.id) || val >= b.target;
+        return `<div class="rounded-xl border p-3 ${unlocked ? 'border-amber-300 dark:border-amber-700 bg-amber-50/70 dark:bg-amber-950/25' : 'border-slate-200 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-900/40'}">
+          <div class="flex items-start gap-2.5">
+            <span class="text-2xl leading-none">${b.icon}</span>
+            <div class="flex-1 min-w-0">
+              <div class="flex items-center justify-between gap-2">
+                <h4 class="text-sm font-bold truncate">${escapeHtml(b.title)}</h4>
+                <span class="text-[11px] font-semibold px-1.5 py-0.5 rounded-full ${unlocked ? 'bg-amber-500 text-white' : 'bg-slate-200 dark:bg-slate-800 text-slate-500'}">${unlocked ? '達成' : `${pct}%`}</span>
+              </div>
+              <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">${escapeHtml(b.desc)}</p>
+              <div class="mt-2 h-1.5 w-full rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden"><div class="h-full rounded-full ${unlocked ? 'bg-amber-500' : 'bg-indigo-500'}" style="width:${pct}%"></div></div>
+              <p class="text-[10px] text-slate-400 mt-1 text-right">${Math.min(val, b.target)} / ${b.target}</p>
+            </div>
+          </div>
+        </div>`;
+      }).join('');
+    }
+    function checkAndNotifyBadges() {
+      const stats = getBadgeStats();
+      let newlyUnlocked = false;
+      BADGE_DEFINITIONS.forEach((b) => {
+        if (!unlockedBadgeIds.includes(b.id) && stats[b.metric] >= b.target) {
+          unlockedBadgeIds.push(b.id);
+          newlyUnlocked = true;
+          showToast(`🏆 実績解除: ${b.title}`);
+        }
+      });
+      if (newlyUnlocked) localStorage.setItem('sf_unlocked_badges', JSON.stringify(unlockedBadgeIds));
+      renderBadgeGrid();
+      renderInlineBadges();
+    }
+    function renderInlineBadges() {
+      const listEl = document.getElementById('inlineBadgeList');
+      const summaryEl = document.getElementById('inlineBadgeSummary');
+      if (!listEl) return;
+      const stats = getBadgeStats();
+      if (summaryEl) summaryEl.textContent = `解除済み ${unlockedBadgeIds.length} / ${BADGE_DEFINITIONS.length}`;
+      const featured = [...BADGE_DEFINITIONS].sort((a, b) => {
+        const aU = unlockedBadgeIds.includes(a.id) || (stats[a.metric] || 0) >= a.target;
+        const bU = unlockedBadgeIds.includes(b.id) || (stats[b.metric] || 0) >= b.target;
+        if (aU !== bU) return aU ? -1 : 1;
+        return ((stats[b.metric] || 0) / b.target) - ((stats[a.metric] || 0) / a.target);
+      }).slice(0, 6);
+      listEl.innerHTML = featured.map((b) => {
+        const val = stats[b.metric] || 0;
+        const pct = Math.min(100, Math.round((val / b.target) * 100));
+        const unlocked = unlockedBadgeIds.includes(b.id) || val >= b.target;
+        return `<button type="button" onclick="openBadgeModal()" class="text-left rounded-xl border p-2.5 transition hover:shadow-sm ${unlocked ? 'border-amber-300 dark:border-amber-700 bg-amber-50/70 dark:bg-amber-950/25' : 'border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800/60'}">
+          <div class="flex items-center gap-2">
+            <span class="text-lg leading-none">${b.icon}</span>
+            <div class="flex-1 min-w-0">
+              <div class="flex items-center justify-between gap-1">
+                <span class="text-xs font-bold truncate">${escapeHtml(b.title)}</span>
+                <span class="text-[10px] font-medium ${unlocked ? 'text-amber-600 dark:text-amber-400' : 'text-slate-400'}">${unlocked ? '済' : `${pct}%`}</span>
+              </div>
+              <div class="mt-1 h-1.5 w-full rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden"><div class="h-full rounded-full ${unlocked ? 'bg-amber-500' : 'bg-indigo-500'}" style="width:${pct}%"></div></div>
+            </div>
+          </div>
+        </button>`;
+      }).join('');
+    }
+    function openBadgeModal() { renderBadgeGrid(); document.getElementById('badgeModal')?.classList.remove('hidden'); }
+    function closeBadgeModal() { document.getElementById('badgeModal')?.classList.add('hidden'); }
+
+    // --- グラフ（期間切替付き） ---
+    function setDonutRange(range) {
+      donutRange = range;
+      document.querySelectorAll('.donut-range-btn').forEach((btn) => {
+        const active = btn.dataset.donutRange === range;
+        btn.className = active
+          ? 'donut-range-btn px-2 py-0.5 rounded-md bg-white dark:bg-slate-700 shadow-sm font-semibold'
+          : 'donut-range-btn px-2 py-0.5 rounded-md font-medium text-slate-500';
+      });
+      renderSubjectDonut();
+    }
+    function renderWeeklyChart() {
+      const container = document.getElementById('weeklyBarChart');
+      const badge = document.getElementById('weeklyTotalBadge');
+      if (!container) return;
       const days = [];
       for (let i = 6; i >= 0; i--) {
         const d = new Date();
         d.setDate(d.getDate() - i);
-        const key = d.toISOString().split('T')[0];
-        const sum = logs.filter(l => l.date === key).reduce((a, b) => a + b.minutes, 0);
-        days.push({ label: `${d.getMonth() + 1}/${d.getDate()}`, sum });
+        const iso = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+        const min = logs.filter((l) => l.date === iso).reduce((s, l) => s + Number(l.minutes || 0), 0);
+        days.push({ label: `${d.getMonth() + 1}/${d.getDate()}`, min });
       }
-      const maxVal = Math.max(60, ...days.map(d => d.sum));
-      const weeklyTotal = days.reduce((a, b) => a + b.sum, 0);
-      document.getElementById('weeklyTotalBadge').textContent = `合計 ${weeklyTotal}分`;
-      document.getElementById('weeklyBarChart').innerHTML = days.map(d => {
-        const pct = Math.max(4, Math.round((d.sum / maxVal) * 100));
-        return `
-          <div class="flex-1 flex flex-col items-center gap-1.5 h-full justify-end">
-            <span class="text-[10px] text-slate-500 dark:text-slate-400">${d.sum > 0 ? d.sum : ''}</span>
-            <div class="w-full rounded-t-lg bg-indigo-500/85 dark:bg-indigo-400/85 transition-all" style="height:${pct}%"></div>
-            <span class="text-[10px] text-slate-500">${d.label}</span>
-          </div>
-        `;
+      const total = days.reduce((s, d) => s + d.min, 0);
+      const maxMin = Math.max(30, ...days.map((d) => d.min));
+      if (badge) badge.textContent = `計 ${total}分`;
+      container.innerHTML = days.map((d) => {
+        const h = Math.max(4, Math.round((d.min / maxMin) * 100));
+        return `<div class="flex-1 flex flex-col items-center justify-end h-full">
+          <span class="text-[10px] text-slate-500 mb-1">${d.min > 0 ? d.min : ''}</span>
+          <div class="w-full max-w-[28px] rounded-t-md bg-indigo-500/85 dark:bg-indigo-400/85 transition-all" style="height:${h}%"></div>
+          <span class="text-[10px] text-slate-500 mt-1">${d.label}</span>
+        </div>`;
       }).join('');
-
-      // 教科別ドーナツグラフ
-      const totals = {};
-      let grandTotal = 0;
-      logs.forEach(l => {
-        totals[l.subject] = (totals[l.subject] || 0) + l.minutes;
-        grandTotal += l.minutes;
+    }
+    function renderSubjectDonut() {
+      const svg = document.getElementById('subjectDonutChart');
+      const list = document.getElementById('subjectBreakdownList');
+      if (!svg || !list) return;
+      const now = new Date();
+      const filteredLogs = logs.filter((l) => {
+        if (donutRange === 'all' || !l.date) return true;
+        const d = new Date(l.date + 'T00:00:00');
+        if (donutRange === 'week') return (now - d) <= 7 * 86400000;
+        if (donutRange === 'month') return d.getFullYear() === now.getFullYear() && d.getMonth() === now.getMonth();
+        return true;
       });
-      document.getElementById('totalStudyHours').textContent = `${(grandTotal / 60).toFixed(1)}h`;
-
-      const donut = document.getElementById('subjectDonutChart');
-      const legend = document.getElementById('subjectLegend');
-      if (grandTotal === 0) {
-        donut.style.background = '';
-        legend.innerHTML = '<li class="text-slate-400">記録を追加すると割合が表示されます</li>';
+      const totals = {};
+      filteredLogs.forEach((l) => { totals[l.subject] = (totals[l.subject] || 0) + Number(l.minutes || 0); });
+      const entries = Object.entries(totals).sort((a, b) => b[1] - a[1]);
+      const sum = entries.reduce((s, [, v]) => s + v, 0);
+      if (sum === 0) {
+        svg.innerHTML = `<circle cx="60" cy="60" r="42" fill="none" stroke="currentColor" stroke-width="16" class="text-slate-200 dark:text-slate-800" /><text x="60" y="64" text-anchor="middle" class="fill-slate-400 text-[10px]">記録なし</text>`;
+        list.innerHTML = '<li class="text-slate-400">該当期間の記録がありません</li>';
         return;
       }
-      let acc = 0;
-      const entries = Object.entries(totals).sort((a, b) => b[1] - a[1]);
-      const stops = entries.map(([subj, min]) => {
-        const start = (acc / grandTotal) * 360;
-        acc += min;
-        const end = (acc / grandTotal) * 360;
-        const color = SUBJECT_COLORS[subj] || '#64748b';
-        return `${color} ${start}deg ${end}deg`;
-      });
-      donut.style.background = `conic-gradient(${stops.join(', ')})`;
-      legend.innerHTML = entries.map(([subj, min]) => {
-        const pct = Math.round((min / grandTotal) * 100);
-        const color = SUBJECT_COLORS[subj] || '#64748b';
-        return `
-          <li class="flex items-center justify-between gap-2">
-            <span class="flex items-center gap-1.5 truncate">
-              <span class="w-2.5 h-2.5 rounded-full flex-shrink-0" style="background:${color}"></span>
-              <span class="truncate">${subj}</span>
-            </span>
-            <span class="text-slate-500 dark:text-slate-400 font-medium">${pct}%</span>
-          </li>
-        `;
+      const r = 42, circ = 2 * Math.PI * r;
+      let offset = 0;
+      const circles = entries.map(([subj, min]) => {
+        const dash = (min / sum) * circ;
+        const c = `<circle cx="60" cy="60" r="${r}" fill="none" stroke="${getSubjectColor(subj)}" stroke-width="16" stroke-dasharray="${dash} ${circ}" stroke-dashoffset="${-offset}" transform="rotate(-90 60 60)" />`;
+        offset += dash;
+        return c;
+      }).join('');
+      svg.innerHTML = `${circles}<text x="60" y="64" text-anchor="middle" class="fill-slate-700 dark:fill-slate-200 text-xs font-bold">${sum}分</text>`;
+      list.innerHTML = entries.map(([subj, min]) => {
+        const pct = Math.round((min / sum) * 100);
+        return `<li class="flex items-center justify-between gap-2">
+          <span class="flex items-center gap-1.5 truncate"><span class="h-2.5 w-2.5 rounded-full shrink-0" style="background:${getSubjectColor(subj)}"></span><span class="truncate">${escapeHtml(subj)}</span></span>
+          <span class="text-slate-500 shrink-0">${min}分 (${pct}%)</span>
+        </li>`;
       }).join('');
     }
 
-    // =========================================================
-    // PCアプリ化 & AIモーダル
-    // =========================================================
-    function openPwaModal() { document.getElementById('pwaModal').classList.remove('hidden'); }
-    function closePwaModal() { document.getElementById('pwaModal').classList.add('hidden'); }
+    function refreshAllViews() {
+      renderGoalsBanner();
+      renderTodayTimetable();
+      renderTasks();
+      renderLogs();
+      renderStreakCard();
+      renderWeeklyChart();
+      renderSubjectDonut();
+      checkAndNotifyBadges();
+    }
+
+    // --- AIモーダル & PWAモーダル ---
     function openAiModal() { document.getElementById('aiModal').classList.remove('hidden'); }
     function closeAiModal() { document.getElementById('aiModal').classList.add('hidden'); }
-
-    function clearAiChat() {
-      document.getElementById('aiChatMessages').innerHTML = `
-        <div class="bg-slate-100 dark:bg-slate-800 rounded-2xl p-3 max-w-[85%]">
-          履歴をクリアしました。新しい質問をどうぞ！
-        </div>
-      `;
-    }
-
+    function clearAiChat() { document.getElementById('aiChatLog').innerHTML = ''; }
     function sendAiMessage() {
       const input = document.getElementById('aiInput');
-      const text = input.value.trim();
+      const text = (input?.value || '').trim();
       if (!text) return;
-      const box = document.getElementById('aiChatMessages');
-      box.innerHTML += `<div class="ml-auto bg-indigo-600 text-white rounded-2xl p-3 max-w-[85%]">${text}</div>`;
+      const log = document.getElementById('aiChatLog');
+      log.innerHTML += `<div class="text-right"><span class="inline-block rounded-xl bg-indigo-600 text-white px-3 py-1.5">${escapeHtml(text)}</span></div>`;
+      log.innerHTML += `<div class="text-left"><span class="inline-block rounded-xl bg-slate-200 dark:bg-slate-800 px-3 py-1.5">現在はローカルモードです。サーバー側のAIプロキシ（/api/ai）を接続するとリアルタイム回答が有効になります。</span></div>`;
       input.value = '';
-      setTimeout(() => {
-        box.innerHTML += `<div class="bg-slate-100 dark:bg-slate-800 rounded-2xl p-3 max-w-[85%]">「${text}」についてですね。まずはポイントを整理して、25分タイマーで演習を進めてみましょう！（オフラインdemo応答）</div>`;
-        box.scrollTop = box.scrollHeight;
-      }, 450);
-      box.scrollTop = box.scrollHeight;
+      log.scrollTop = log.scrollHeight;
     }
+    function openPwaModal() { document.getElementById('pwaModal').classList.remove('hidden'); }
+    function closePwaModal() { document.getElementById('pwaModal').classList.add('hidden'); }
+
+    // --- グローバルイベント ---
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        ['dataSettingsModal', 'ytFavModal', 'timetableCellModal', 'timetableModal', 'authDropdown', 'logModal', 'locationModal', 'aiModal', 'pwaModal', 'badgeModal'].forEach((id) => {
+          document.getElementById(id)?.classList.add('hidden');
+        });
+      }
+    });
+    document.addEventListener('click', (e) => {
+      const dropdown = document.getElementById('authDropdown');
+      if (dropdown && !dropdown.contains(e.target) && !e.target.closest('[onclick="toggleAuthMenu()"]')) {
+        dropdown.classList.add('hidden');
+      }
+    });
+
+    // --- 初期化 ---
+    document.addEventListener('DOMContentLoaded', () => {
+      if (localStorage.getItem('sf_dark') === '1') document.documentElement.classList.add('dark');
+      populateSubjectSelects();
+      initDailyBackground();
+      updateJstClock();
+      setInterval(updateJstClock, 1000);
+      updateTimerModeButtons();
+
+      // 保存された endAt がある場合はタイマーを自動復元
+      if (timerEndAt > Date.now()) {
+        remainingSeconds = Math.ceil((timerEndAt - Date.now()) / 1000);
+        updateTimerDisplay();
+        startTimerLoop();
+      } else {
+        timerEndAt = 0;
+        if (!Number.isFinite(remainingSeconds) || remainingSeconds <= 0) {
+          remainingSeconds = (timerMode === 'focus' ? focusMinutes : breakMinutes) * 60;
+        }
+        updateTimerDisplay();
+      }
+
+      updateTimetableNotifyButton();
+      renderYouTubeFavorites();
+      updateYouTubeFavoriteButton();
+      refreshAllViews();
+    });
   </script>
 </body>
 </html>
